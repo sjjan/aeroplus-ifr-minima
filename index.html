@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>AeroPlus IFR Minima</title>
+<meta name="claude:search" content="IFR approach minima calculator for pilots: DA/DH or MDA/MDH and RVR/CMV from AIP state approach plates (OCH, elevations, approach lights), based on EU-OPS 1.430 Appendix 1 (New), with community and verified calculations.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2731bf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IFR Minima">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+input,select,textarea,button{font-family:inherit}
+input,select,textarea{font-size:16px!important}
+:root{--blue:#2731bf;--blue-soft:#f4f6ff;--blue-line:#2731bf30;--ink:#16181d;--muted:#6a7596;--line:#dde2ec;--ok:#1f9d57;--warn:#c0392b;--amber:#b67e00;--bg:#eef1f6}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:var(--ink);min-height:100vh;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.hidden{display:none!important}
+/* iOS: date/time inputs keep an intrinsic width and overflow narrow columns */
+.fld input[type=datetime-local],.fld input[type=date],.fld input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left}
+.fld input::-webkit-date-and-time-value{text-align:left}
+.ico{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empty-state .big svg{width:34px;height:34px;margin:0 auto;display:block;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chk{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--ink);margin:2px 0 14px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
+.calc{font-size:12px;color:var(--muted);margin:-4px 0 12px}
+
+/* ===== Login ===== */
+#login{position:fixed;inset:0;background:linear-gradient(165deg,#2731bf 0%,#1b2bb0 48%,#16207e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:1000}
+#login .card{background:#fff;border-radius:22px;width:100%;max-width:380px;padding:26px 22px 22px;box-shadow:0 20px 60px rgba(10,20,80,.35)}
+#login .logo{display:block;height:30px;margin:2px auto 4px}
+#login .tag{text-align:center;color:var(--muted);font-size:13px;margin-bottom:20px}
+#login h1{font-size:18px;font-weight:700;text-align:center;margin-bottom:18px;letter-spacing:-.02em}
+#login .err{background:#fdeaea;border:1px solid #f0a0a0;color:var(--warn);font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.5;display:none}
+#login .err.on{display:block}
+.brandbar{position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#72c4e8,#2731bf)}
+
+/* ===== Header ===== */
+.hdr{--band:calc(env(safe-area-inset-top) + var(--edge,0px));background:linear-gradient(90deg,#2731bf,#1b2bb0) top left/100% var(--band) no-repeat,#fff;padding:calc(12px + var(--band)) 16px 10px;border-bottom:1px solid var(--line);box-shadow:0 1px 4px rgba(39,49,191,.07);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.hdr .logo{height:24px;width:auto;display:block}
+.hdr .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.hdr-r{display:flex;gap:6px;align-items:center}
+.syncpill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);color:var(--muted);background:#fff;cursor:pointer}
+.syncpill .dot{width:8px;height:8px;border-radius:50%;background:#c0392b}
+.syncpill.online .dot{background:var(--ok)}
+.syncpill .qn{background:var(--amber);color:#fff;border-radius:9px;padding:0 5px;font-size:10px;margin-left:2px}
+
+/* ===== Layout ===== */
+body.app{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.wrap{max-width:580px;margin:0 auto;padding:14px 14px 96px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(30,45,110,.06);margin-bottom:14px}
+.card h2{font-size:14px;font-weight:700;letter-spacing:.01em;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.sect-tag{font-size:11px;font-weight:600;color:var(--muted)}
+
+/* Filter bar */
+.filt{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.filt select{flex:1;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink)}
+
+/* Tabs */
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:#fffefe;border-top:1px solid var(--line);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(30,45,110,.06)}
+.tab{flex:1;border:none;background:none;padding:9px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9aa6bd;cursor:pointer}
+.tab .ic{line-height:1;display:flex}.tab .lb{font-size:10.5px;font-weight:600}
+.tab.on{color:var(--blue)}
+.page{display:none}.page.on{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Calendar */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-nav button{background:var(--blue-soft);border:1px solid var(--blue-line);color:var(--blue);width:38px;height:38px;border-radius:11px;font-size:18px;cursor:pointer;font-weight:600}
+.cal-nav .mlabel{font-size:17px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0 6px}
+.cal-cell{aspect-ratio:1/1.04;border-radius:10px;background:#f5f7fc;border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;padding-top:5px;cursor:pointer;position:relative;font-size:13.5px;color:#27324e;font-weight:500;overflow:hidden}
+.cal-cell.empty{background:none;cursor:default}
+.cal-cell.today{border-color:var(--blue);color:var(--blue);font-weight:700}
+.cal-cell .dots{position:absolute;bottom:4px;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:90%}
+.cal-cell .d{width:5px;height:5px;border-radius:50%}
+.cal-cell:active{background:#e7edfb}
+
+/* Rows / list items */
+.row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-top:1px solid #eef1f6;cursor:pointer}
+.row:first-of-type{border-top:none}
+.row .bar{width:4px;align-self:stretch;border-radius:3px;background:var(--blue);flex:none}
+.row .meta{flex:1;min-width:0}
+.row .meta .t1{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta .t2{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--blue-soft);color:var(--blue);margin-left:6px;vertical-align:middle}
+.badge.bk{background:#fff4e0;color:var(--amber)}
+.badge.ro{background:#eef1f6;color:var(--muted)}
+.badge.un{background:#fdeaea;color:var(--warn)}
+.empty-state{text-align:center;color:var(--muted);font-size:14px;padding:24px 10px;line-height:1.6}
+.empty-state .big{font-size:32px;margin-bottom:6px;opacity:.5}
+
+/* Buttons + forms */
+.btn{background:var(--blue);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:600;width:100%;cursor:pointer}
+.btn:active{opacity:.85}.btn:disabled{opacity:.5}
+.btn.sec{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-line)}
+.btn.ghost{background:none;color:var(--warn);border:1px solid #f0c0c0}
+.fab{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;border:none;font-size:28px;box-shadow:0 6px 20px rgba(39,49,191,.4);cursor:pointer;z-index:45;display:flex;align-items:center;justify-content:center}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fbfcfe;color:var(--ink)}
+.fld textarea{min-height:60px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--blue);background:#fff}
+.frow{display:flex;gap:10px}.frow>*{flex:1;min-width:0}
+.seg{display:flex;background:#eef1f6;border-radius:11px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:none;background:none;padding:8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(30,45,110,.12)}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid #eef1f6}
+.toggle span{font-size:14px}
+.sw{width:46px;height:28px;border-radius:16px;background:#cdd4e0;position:relative;transition:.2s;border:none;cursor:pointer;flex:none}
+.sw.on{background:var(--blue)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on::after{left:21px}
+.adv{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.adv summary{padding:11px 14px;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer;list-style:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv .body{padding:0 14px 4px}
+
+/* Sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(15,22,50,.45);z-index:200;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:#f1f4fa;width:100%;max-width:580px;border-radius:22px 22px 0 0;max-height:94vh;overflow-y:auto;padding:8px 16px calc(22px + env(safe-area-inset-bottom));animation:up .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet{position:relative}.sheet-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:none;background:#e3e8f2;color:var(--muted);font-size:20px;line-height:36px;text-align:center;cursor:pointer}
+.form-err{background:#fdeaea;border:1px solid #f0a0a0;border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--warn);margin:4px 0 12px;line-height:1.5;display:none}.form-err.on{display:block}
+.sheet .grab{width:38px;height:4px;background:#cfd6e4;border-radius:3px;margin:8px auto 14px}
+.sheet h3{font-size:19px;font-weight:700;margin-bottom:6px;letter-spacing:-.02em}
+.sheet .sh-sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:13px;padding:13px 6px;text-align:center}
+.stat .v{font-size:20px;font-weight:700;color:var(--blue);letter-spacing:-.02em}
+.stat .k{font-size:10px;color:var(--muted);font-weight:600;margin-top:2px;text-transform:uppercase;letter-spacing:.03em}
+.banner{font-size:12.5px;border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.55}
+.banner.info{background:var(--blue-soft);border:1px solid var(--blue-line);color:#2a3a6a}
+.banner.warn{background:#fff4e0;border:1px solid #f0d090;color:#8a6010}
+.conflict{background:#fdeaea;border:1px solid #f0a0a0;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--warn);margin-bottom:12px;line-height:1.5;display:none}
+.conflict.on{display:block}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16223f;color:#fff;padding:10px 18px;border-radius:24px;font-size:13.5px;font-weight:600;z-index:500;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.spin{width:18px;height:18px;border:2.5px solid #ffffff60;border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+small.hint{display:block;font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #eef1f6;font-size:14px}
+.kv:first-child{border-top:none}.kv .k{color:var(--muted)}.kv .v{font-weight:600;text-align:right}
+.menu-drop{position:fixed;top:56px;right:12px;background:#fff;border-radius:14px;box-shadow:0 8px 32px rgba(39,49,191,.18);min-width:200px;overflow:hidden;z-index:300}
+.menu-bg{position:fixed;inset:0;z-index:299}
+.menu-item{display:flex;gap:12px;padding:13px 16px;font-size:15px;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;color:var(--ink)}
+.menu-item:active{background:var(--blue-soft)}.menu-item+.menu-item{border-top:1px solid #eef1f6}
+
+/* ---------------- AeroPlus IFR Minima ---------------- */
+.wrap{max-width:760px}
+.gh{font-size:12px;font-weight:600;color:#8a93a6;text-transform:uppercase;letter-spacing:.05em;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+.search{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.search .q{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.search .q svg{width:17px;height:17px;stroke:#8a93a6;fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+.search input{flex:1;border:none;background:none;padding:11px 0;font:inherit;font-size:15px;outline:none;min-width:0}
+.addb{width:44px;height:44px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:26px;line-height:1;cursor:pointer;flex:none;box-shadow:0 3px 10px rgba(39,49,191,.25)}
+.grp{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(30,45,110,.06)}
+.mr{display:block;padding:10px 14px 11px;border-top:1px solid #edf0f5;cursor:pointer;position:relative}
+.grp>.mr:first-child{border-top:none}
+.mr:active{background:#f6f8fc}
+.mr .st{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;margin-bottom:5px}
+.mr .st i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 -1px 2px rgba(0,0,0,.25)}
+.mr .st small{font-weight:600;color:var(--muted);font-size:11.5px}
+.mr .l1,.mr .l2{display:grid;grid-template-columns:1.05fr 1fr 40px 1.25fr;align-items:center;gap:6px}
+.mr .ic{font-size:21px;font-weight:800;color:#232a7a;letter-spacing:-.01em}
+.mr .rw{font-size:15px;color:#3d4a7a}.mr .rw b{font-size:18px;font-weight:800;color:#232a7a}
+.mr .ap{font-size:15px;color:#3d4a7a;font-weight:600}
+.mr .l2{margin-top:2px}
+.mr .l2 span{font-size:13px;color:#8a93a6;white-space:nowrap}.mr .l2 b{font-size:17px;color:#1f8f3a;font-weight:800;margin-left:3px}
+.mr .chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#c1c7d2;font-size:22px}
+.rwy{width:34px;height:34px;grid-row:span 2}
+.seg{margin-bottom:12px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fgrid .fld{margin-bottom:10px}
+.fgrid .full{grid-column:1/-1}
+.fld .unit{position:relative}.fld .unit input{padding-right:34px}.fld .unit em{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:#8a93a6;font-weight:600}
+.fld select{-webkit-appearance:none;appearance:none;background:#fbfcfe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a7596' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
+.card2{background:#fff;border-radius:14px;padding:4px 14px;box-shadow:0 1px 3px rgba(30,45,110,.06);margin-bottom:12px}
+.card2 .toggle:first-child{border-top:none}
+.toggle.dis{opacity:.45}
+.toggle span small{display:block;font-size:11.5px;color:var(--muted)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.res div{background:#fff;border-radius:14px;padding:12px 10px;text-align:center;box-shadow:0 1px 3px rgba(30,45,110,.06)}
+.res .k{font-size:12px;color:var(--muted);font-weight:600}.res .v{font-size:26px;font-weight:800;color:#1f8f3a;letter-spacing:-.02em;margin-top:2px}
+.res .s{font-size:11px;color:var(--muted);margin-top:1px}
+.res.dda{grid-template-columns:1fr}
+.res.dda div{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 14px}.res.dda .v{font-size:20px}
+.tline{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid #eef1f6;font-size:14px}
+.tline:first-child{border-top:none}.tline b{font-weight:700}
+.foot{font-size:12.5px;color:var(--muted);line-height:1.55;margin:4px 4px 12px}
+.sugg{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:4px;overflow:hidden;box-shadow:0 6px 20px rgba(30,45,110,.12);position:absolute;left:0;right:0;z-index:5}
+.sugg div{padding:9px 12px;font-size:13.5px;cursor:pointer;border-top:1px solid #f0f2f7}.sugg div:first-child{border-top:none}.sugg b{margin-right:6px}
+.apname{font-size:12px;color:var(--muted);margin-top:4px;min-height:15px}
+.faq{border-top:1px solid #edf0f5}.grp>.faq:first-child{border-top:none}
+.faq summary{list-style:none;padding:13px 40px 13px 14px;font-size:14.5px;font-weight:600;cursor:pointer;position:relative;line-height:1.35}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#c1c7d2;font-size:22px;transition:.15s}
+.faq[open] summary::after{transform:translateY(-50%) rotate(90deg)}
+.faq .a{padding:0 14px 14px;font-size:14px;line-height:1.6;color:#3c4766;white-space:pre-line}
+.faq .a a{color:var(--blue)}
+.ls{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #edf0f5;cursor:pointer}
+.grp>.ls:first-child{border-top:none}
+.ls .tt{flex:1;min-width:0}.ls .tt b{font-size:15px;font-weight:600;display:block}.ls .tt span{font-size:12.5px;color:var(--muted)}
+.ls .chev{color:#c1c7d2;font-size:22px}
+.lstoggle{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #edf0f5}
+.grp>.lstoggle:first-child{border-top:none}
+.lstoggle .tt{flex:1}.lstoggle .tt b{font-size:15px;font-weight:600;display:block}.lstoggle .tt span{font-size:12.5px;color:var(--muted)}
+.lstoggle select,.lstoggle input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fbfcfe;width:110px}
+.note{font-size:12.5px;color:var(--muted);text-align:center;margin:14px 10px;line-height:1.6}
+.note a{color:var(--blue)}
+.sheet{max-width:640px}
+@media(min-width:760px){ .sheet-bg{align-items:center} .sheet{border-radius:22px;max-height:92vh} }
+.shr{display:flex;gap:8px;margin:6px -16px 0;position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:linear-gradient(rgba(241,244,250,.85),#f1f4fa 30%);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:3}.shr .btn{flex:1}
+</style>
+</head>
+<body class="app">
+
+<div id="app">
+  <div class="hdr">
+    <div>
+      <img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NTAgMTk4Ij48cGF0aCBmaWxsPSIjMWMyY2E3IiBzdHJva2U9IiMxYzJjYTciIHN0cm9rZS13aWR0aD0iMC42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik02MzIuOCAxNjYuN0M2MzIuMyAxNjYuMiA2MzIuNCA1NC43IDYzMi45IDU0LjJDNjMzLjUgNTMuNyA2NDkuOCA1My43IDY1MC40IDU0LjJDNjUwLjcgNTQuNSA2NTAuOCA1NS4yIDY1MC44IDU3LjhDNjUwLjggNjAuNiA2NTAuOCA2MSA2NTEuMiA2MS4yQzY1MS40IDYxLjMgNjUxLjggNjEuMSA2NTIuMSA2MC43QzY1My40IDU5LjEgNjU3LjggNTYgNjYwLjggNTQuNkM2NjQuNiA1Mi43IDY2NS44IDUyLjMgNjY4LjUgNTEuOUM2NzQuMiA1MC45IDY3Ni42IDUwLjkgNjgwLjggNTEuNkM2ODEuOCA1MS44IDY4Mi45IDUyIDY4My4yIDUyQzY4NCA1MiA2ODYuOSA1Mi45IDY4OC40IDUzLjVDNjg5IDUzLjggNjg5LjcgNTQgNjg5LjkgNTRDNjkwLjIgNTQgNjkxLjQgNTQuNSA2OTIuOCA1NS4zQzY5MyA1NS40IDY5My42IDU1LjcgNjk0LjEgNTZDNjk5IDU4LjQgNzA1LjEgNjQuMiA3MDguMiA2OS4yQzcwOS4yIDcxIDcxMS43IDc2LjEgNzEyIDc3LjJDNzEyLjIgNzcuOSA3MTIuNSA3OC42IDcxMi42IDc4LjlDNzEyLjggNzkuMSA3MTMgNzkuNiA3MTMgNzkuOEM3MTMgODAuMSA3MTMuMiA4MS4xIDcxMy41IDgyLjFDNzEzLjggODMuMSA3MTQuMSA4NC43IDcxNC4yIDg1LjhDNzE0LjQgODYuOCA3MTQuNiA4OC4yIDcxNC43IDg4LjlDNzE1IDkwLjQgNzE1IDk2LjcgNzE0LjggOTguMkM3MTQuNiA5OC45IDcxNC40IDEwMC4yIDcxNC4zIDEwMS4xQzcxMy43IDEwNC40IDcxMi40IDEwOS4zIDcxMS41IDExMS40QzcwNi40IDEyMy40IDY5Ny43IDEzMS4zIDY4NiAxMzQuNUM2ODAuNSAxMzYgNjczLjUgMTM2LjQgNjcwIDEzNS41QzY2OSAxMzUuMiA2NjcuOCAxMzUgNjY3LjMgMTM1QzY2Ni44IDEzNSA2NjUuOSAxMzQuOCA2NjUuMiAxMzQuNUM2NjIgMTMzLjIgNjYxLjMgMTMyLjkgNjYwLjIgMTMyLjRDNjU5LjIgMTMxLjkgNjU0LjggMTI5IDY1My41IDEyOEM2NTMuMSAxMjcuNyA2NTIuNyAxMjcuNSA2NTIuNSAxMjcuNkM2NTIuNCAxMjcuNyA2NTIuMyAxMzQuNCA2NTIuMyAxNDcuMUM2NTIuMyAxNTcuOCA2NTIuMiAxNjYuNiA2NTIuMSAxNjYuOEM2NTEuOSAxNjcuMSA2MzMuMiAxNjcuMSA2MzIuOCAxNjYuN1pNMTMwLjYgMTYzLjVDMTMwLjUgMTYzLjQgMTMwLjYgMTYyLjMgMTMwLjggMTYxLjFDMTMwLjkgMTU5LjYgMTMxIDE0OC44IDEzMSAxMjcuM0MxMzAuOSAxMDkuOCAxMzEgOTUuNCAxMzEuMSA5NS4zQzEzMS4zIDk0LjkgMTMyIDk1LjQgMTMyIDk1LjlDMTMyIDk2LjEgMTMyLjIgOTYuNyAxMzIuNSA5Ny4zQzEzMyA5OC41IDEzMy42IDEwMC4zIDEzNCAxMDEuOEMxMzQuMiAxMDIuNCAxMzQuNCAxMDMuMSAxMzQuNiAxMDMuM0MxMzQuOCAxMDMuNiAxMzUgMTA0LjEgMTM1IDEwNC41QzEzNSAxMDQuOSAxMzUuMiAxMDUuNiAxMzUuNSAxMDYuMUMxMzUuNyAxMDYuNiAxMzYgMTA3LjQgMTM2LjEgMTA3LjlDMTM2LjIgMTA4LjQgMTM2LjUgMTA5LjEgMTM2LjcgMTA5LjRDMTM3IDEwOS43IDEzNy4xIDExMC4yIDEzNy4xIDExMC41QzEzNyAxMTAuNyAxMzcuMiAxMTEuNCAxMzcuNSAxMTJDMTM3LjggMTEyLjYgMTM4IDExMy40IDEzOCAxMTMuN0MxMzggMTE0LjEgMTM4LjIgMTE0LjggMTM4LjUgMTE1LjRDMTM4LjggMTE1LjkgMTM5IDExNi42IDEzOSAxMTYuOUMxMzkgMTE3LjIgMTM5LjIgMTE3LjggMTM5LjUgMTE4LjRDMTM5LjggMTE4LjkgMTQwIDExOS42IDE0MCAxMjBDMTQwIDEyMC4zIDE0MC4yIDEyMSAxNDAuNSAxMjEuNEMxNDAuOCAxMjEuOSAxNDEgMTIyLjYgMTQxIDEyMi45QzE0MSAxMjMuMyAxNDEuMiAxMjQgMTQxLjUgMTI0LjVDMTQxLjggMTI1IDE0Mi4xIDEyNS42IDE0MiAxMjUuOUMxNDIgMTI2LjIgMTQyLjIgMTI2LjggMTQyLjQgMTI3LjJDMTQyLjcgMTI3LjYgMTQzIDEyOC40IDE0My4xIDEyOUMxNDMuMiAxMjkuNiAxNDMuNCAxMzAuNCAxNDMuNiAxMzAuOEMxNDMuOCAxMzEuMiAxNDQuMSAxMzEuOSAxNDQuMSAxMzIuNEMxNDQuMiAxMzMgMTQ0LjQgMTMzLjYgMTQ0LjYgMTMzLjlDMTQ0LjggMTM0LjIgMTQ1IDEzNC44IDE0NS4xIDEzNS4zQzE0NS40IDEzNi45IDE0Ny4xIDE0MS4xIDE0Ny44IDE0MS45QzE0OC41IDE0Mi45IDE0OC42IDE0My44IDE0OCAxNDQuOUMxNDcuNyAxNDUuNCAxNDcuMyAxNDYuMyAxNDcuMSAxNDYuN0MxNDYuOSAxNDcuMiAxNDUuNyAxNDguOCAxNDQuNiAxNTAuNEMxNDMuNCAxNTIgMTQyIDE1My44IDE0MS42IDE1NC40QzE0MC4zIDE1Ni4yIDEzNC4xIDE2MS45IDEzMS45IDE2My4zQzEzMS4yIDE2My44IDEzMC44IDE2My45IDEzMC42IDE2My41Wk01NzAuMSAxMzYuMUM1NTguMyAxMzQuOCA1NDcuNSAxMjcuOSA1NDAuNCAxMTcuNEM1MzguOCAxMTUuMSA1MzYgMTA5LjUgNTM2IDEwOC43QzUzNiAxMDguNSA1MzUuOCAxMDcuOSA1MzUuNSAxMDcuNEM1MzUuMiAxMDYuOCA1MzUgMTA2LjEgNTM1IDEwNS44QzUzNSAxMDUuNiA1MzQuOCAxMDQuOCA1MzQuNiAxMDQuMkM1MzMgOTkuNyA1MzIuOSA4OC44IDUzNC40IDgzLjZDNTM0LjYgODIuOSA1MzQuOSA4MS45IDUzNSA4MS40QzUzNS4yIDgwLjUgNTM1LjYgNzkuNCA1MzYuOSA3NkM1MzguMiA3Mi41IDU0Mi4yIDY2LjYgNTQ1LjUgNjMuMkM1NDcuMiA2MS40IDU1MS4xIDU4LjIgNTUzIDU3LjFDNTUzLjIgNTcgNTUzLjYgNTYuNyA1NTMuOCA1Ni42QzU1NC43IDU1LjggNTU5LjUgNTMuNyA1NjIuNSA1Mi42QzU2NiA1MS4zIDU3MSA1MC41IDU3NS44IDUwLjVDNTc4LjEgNTAuNSA1ODMuOCA1MS4xIDU4NC4yIDUxLjRDNTg0LjQgNTEuNSA1ODUuMiA1MS43IDU4Ni4xIDUxLjlDNTg3LjYgNTIuMiA1OTAuMSA1MyA1OTEuMSA1My41QzU5OC4xIDU2LjYgNjAzLjcgNjAuNyA2MDcuNCA2NS4yQzYxMi45IDcyLjIgNjE2LjMgNzkuOSA2MTcuMyA4Ny41QzYxNy45IDkyLjUgNjE3LjYgMTAwLjEgNjE2LjYgMTAzLjNDNjE2LjQgMTA0IDYxNi4xIDEwNSA2MTYgMTA1LjZDNjE0LjQgMTEzLjEgNjA3LjEgMTIzLjYgNjAwLjEgMTI4LjRDNTk5LjcgMTI4LjcgNTk4LjggMTI5LjMgNTk4LjEgMTI5LjhDNTk3LjQgMTMwLjMgNTk2LjQgMTMwLjkgNTk2IDEzMS4xQzU5NS41IDEzMS4zIDU5NC42IDEzMS44IDU5NCAxMzIuMUM1OTMuNCAxMzIuNSA1OTIuNSAxMzIuOSA1OTIgMTMzLjFDNTkxLjUgMTMzLjMgNTkwLjMgMTMzLjggNTg5LjQgMTM0LjFDNTg4LjQgMTM0LjUgNTg2LjkgMTM0LjkgNTg2LjEgMTM1LjFDNTg1LjMgMTM1LjMgNTg0LjUgMTM1LjUgNTg0LjMgMTM1LjZDNTgzLjEgMTM2LjMgNTc0LjUgMTM2LjYgNTcwLjEgMTM2LjFaTTMyMS45IDEzNkMzMjAuOCAxMzUuOSAzMTkuMyAxMzUuNiAzMTguNSAxMzUuNEMzMTcuOCAxMzUuMiAzMTYuOSAxMzUgMzE2LjYgMTM1QzMxNi40IDEzNSAzMTUuNyAxMzQuOCAzMTUuMSAxMzQuNUMzMTQuNiAxMzQuMiAzMTMuOSAxMzQgMzEzLjcgMTM0QzMxMy40IDEzNCAzMTIuOCAxMzMuOCAzMTIuMyAxMzMuNUMzMTEuOCAxMzMuMyAzMTAuNyAxMzIuNyAzMDkuOSAxMzIuM0MzMDYuNiAxMzAuNyAzMDUuMiAxMjkuOCAzMDIuMyAxMjcuNEMzMDAgMTI1LjUgMjk2LjggMTIyLjIgMjk2LjEgMTIxLjFDMjk1LjkgMTIwLjcgMjk1LjMgMTE5LjkgMjk0LjkgMTE5LjRDMjk0LjQgMTE4LjggMjk0IDExOC4yIDI5My45IDExOEMyOTMuOCAxMTcuOCAyOTMuNCAxMTcuMSAyOTMgMTE2LjRDMjkxLjMgMTEzLjYgMjg5LjUgMTA5LjIgMjg5IDEwNy4xQzI4OC45IDEwNi42IDI4OC42IDEwNS43IDI4OC40IDEwNS4yQzI4OC4yIDEwNC43IDI4OCAxMDMuOSAyODggMTAzLjRDMjg4IDEwMi45IDI4Ny44IDEwMS43IDI4Ny42IDEwMC43QzI4Ni45IDk4LjEgMjg2LjkgOTAgMjg3LjYgODYuOEMyODguMyA4Mi45IDI4OS4xIDc5LjkgMjkwIDc3LjhDMjkwLjMgNzcgMjkwLjcgNzYgMjkwLjggNzUuNkMyOTMuMSA2OS42IDI5OS43IDYxLjggMzA1LjggNThDMzA4LjEgNTYuNSAzMDguNiA1Ni4zIDMxMi40IDU0LjVDMzE0LjkgNTMuMyAzMTkuMiA1Mi4zIDMyMi44IDUxLjlDMzI1LjcgNTEuNyAzMzIuMSA1MS45IDMzMy42IDUyLjNDMzM0LjIgNTIuNCAzMzUuMiA1Mi43IDMzNiA1Mi45QzMzNy44IDUzLjMgMzM5LjQgNTMuOSAzNDIuOCA1NS43QzM0NC4zIDU2LjQgMzQ4LjEgNTkuMSAzNDkuOCA2MC42QzM1MS4zIDYyIDM1MS41IDYxLjcgMzUxLjUgNTcuNkMzNTEuNSA1NS40IDM1MS42IDU0LjMgMzUxLjggNTQuMUMzNTIgNTMuOCAzNTQuMyA1My43IDM2MC40IDUzLjdDMzY4LjEgNTMuOCAzNjguNyA1My44IDM2OS4xIDU0LjJDMzY5LjUgNTQuNiAzNjkuNSA1Ny43IDM2OS41IDkzLjZDMzY5LjUgMTE4LjIgMzY5LjQgMTMyLjcgMzY5LjMgMTMzLjFDMzY5IDEzMy44IDM2OSAxMzMuOCAzNjAuNiAxMzMuOEMzNTQuMyAxMzMuOCAzNTIgMTMzLjcgMzUxLjggMTMzLjVDMzUxLjYgMTMzLjIgMzUxLjUgMTMyLjEgMzUxLjUgMTMwLjFDMzUxLjUgMTI1LjkgMzUxLjMgMTI1LjUgMzQ5LjkgMTI3QzM0OC44IDEyOC4xIDM0My44IDEzMS44IDM0Mi41IDEzMi40QzMzOC43IDEzNC4zIDMzNi45IDEzNSAzMzYuNCAxMzVDMzM2LjEgMTM1IDMzNS4xIDEzNS4yIDMzNC4yIDEzNS41QzMzMi40IDEzNi4xIDMyNS42IDEzNi40IDMyMS45IDEzNlpNODkxLjEgMTM2Qzg4OS42IDEzNS45IDg4Ny44IDEzNS42IDg4NyAxMzUuNEM4ODYuMyAxMzUuMiA4ODUuNCAxMzUgODg1IDEzNUM4ODQuNyAxMzUgODgzLjQgMTM0LjcgODgyLjIgMTM0LjJDODgxLjEgMTMzLjggODc5LjggMTMzLjMgODc5LjQgMTMzLjJDODczLjggMTMxLjIgODY0LjcgMTI0LjIgODYyLjUgMTIwLjFDODYyLjEgMTE5LjMgODYxLjcgMTE5LjcgODY3LjIgMTE1LjRDODc2LjUgMTA4LjIgODc2LjQgMTA4LjIgODc3LjMgMTA4LjhDODc3LjcgMTA5LjEgODc4IDEwOS40IDg3OCAxMDkuNUM4NzggMTA5LjYgODc5IDExMC44IDg4MC4zIDExMkM4ODMuOSAxMTUuNSA4ODcuNyAxMTcuNSA4OTIuNCAxMTguNEM4OTUuMiAxMTguOSA4OTkuOSAxMTguOSA5MDEuOCAxMTguNEM5MDIuNSAxMTguMiA5MDMuNCAxMTggOTAzLjggMTE4QzkwNC41IDExOCA5MDYuNyAxMTYuOSA5MDcuOSAxMTUuOUM5MTAgMTE0LjIgOTEwLjYgMTExLjIgOTA5LjEgMTA5QzkwOC40IDEwNy45IDkwNS45IDEwNiA5MDUuMyAxMDZDOTA1LjEgMTA2IDkwNC42IDEwNS44IDkwNCAxMDUuNUM5MDMuNSAxMDUuMiA5MDIuNSAxMDQuOCA5MDEuOCAxMDQuNUM5MDEgMTA0LjMgOTAwIDEwMy45IDg5OS41IDEwMy44Qzg5OSAxMDMuNiA4OTguMSAxMDMuMyA4OTcuNSAxMDMuMUM4OTUuOCAxMDIuNiA4OTQgMTAyIDg5My4xIDEwMS43Qzg5Mi43IDEwMS42IDg5MS43IDEwMS4zIDg5MSAxMDEuMUM4OTAuMiAxMDAuOSA4ODkuMiAxMDAuNiA4ODguOCAxMDAuNEM4ODguNCAxMDAuMiA4ODcuOSAxMDAgODg3LjYgMTAwQzg4Ny4xIDEwMCA4ODUuMiA5OS4zIDg4My40IDk4LjVDODgyLjggOTguMiA4ODEuOSA5Ny44IDg4MS4yIDk3LjVDODc1IDk0LjggODcwLjYgOTEuNiA4NjggODhDODY2LjkgODYuNiA4NjUgODIuOCA4NjUgODIuMUM4NjUgODEuNyA4NjQuOCA4MC44IDg2NC42IDgwQzg2NCA3OC4xIDg2NCA3NC4zIDg2NC42IDcyLjVDODY0LjggNzEuOCA4NjUgNzAuOSA4NjUgNzAuNUM4NjUgNzAuMiA4NjUuMiA2OS41IDg2NS41IDY4LjlDODY1LjcgNjguMyA4NjYuMyA2Ny4yIDg2Ni43IDY2LjRDODY4LjEgNjMuNCA4NzIuOSA1Ny45IDg3NS4xIDU2LjlDODc1LjUgNTYuNyA4NzYuNyA1NiA4NzcuNyA1NS40Qzg4My45IDUxLjYgODk1LjggNDkuOSA5MDQuOCA1MS42QzkwNi42IDUyIDkwOC42IDUyLjQgOTA5LjEgNTIuNkM5MDkuNyA1Mi44IDkxMC4zIDUzIDkxMC42IDUzQzkxMC44IDUzIDkxMS41IDUzLjIgOTEyLjIgNTMuNUM5MTIuOCA1My44IDkxMy43IDU0LjIgOTE0LjEgNTQuNEM5MTQuNSA1NC42IDkxNS4zIDU0LjkgOTE1LjggNTUuMUM5MTguNiA1Ni40IDkyMi4xIDU4LjggOTI1LjIgNjEuN0M5MjguOSA2NS4xIDkyOC45IDY1LjMgOTI1LjkgNjcuNEM5MjUuMiA2Ny45IDkyMy43IDY5LjEgOTIyLjUgNzAuMUM5MjEuMyA3MS4xIDkxOS45IDcyLjMgOTE5LjQgNzIuN0M5MTguOCA3MyA5MTcuNiA3NCA5MTYuNiA3NC44QzkxNC42IDc2LjUgOTE0LjQgNzYuNSA5MTMgNzUuMkM5MTEuMyA3My43IDkwOS4zIDcyIDkwOS4yIDcyQzkwOS4xIDcyIDkwOC40IDcxLjYgOTA3LjYgNzFDOTA2LjggNzAuNSA5MDYgNzAgOTA1LjcgNzBDOTA1LjUgNzAgOTA1LjEgNjkuOSA5MDQuOSA2OS43QzkwNC42IDY5LjUgOTAzLjUgNjkuMSA5MDIuNSA2OC43Qzg5OS45IDY3LjkgODkzIDY3LjggODkwLjggNjguNkM4ODMuMyA3MS4yIDg4Mi4yIDc3LjIgODg4LjUgODAuNEM4ODkuMyA4MC44IDg5MC4zIDgxLjMgODkwLjggODEuNUM4OTEuMyA4MS44IDg5MS45IDgyIDg5MiA4MkM4OTIuMiA4MiA4OTIuOSA4Mi4yIDg5My42IDgyLjVDODk1LjUgODMuMiA4OTYuNSA4My41IDg5Ny44IDgzLjlDODk4LjggODQuMiA5MDMgODUuNiA5MDUuMiA4Ni40QzkwNS45IDg2LjYgOTA2LjcgODYuOSA5MDcuMSA4N0M5MDkuMiA4Ny42IDkxNS42IDkwLjMgOTE3LjIgOTEuMkM5MjQuMyA5NS40IDkyNy44IDk5LjQgOTI5LjUgMTA1LjJDOTMwLjcgMTA5LjMgOTMwLjEgMTE1LjkgOTI4LjMgMTE5LjhDOTI3LjEgMTIyLjQgOTI3LjEgMTIyLjMgOTI0LjUgMTI1LjlDOTIzLjYgMTI3IDkxOS40IDEzMC40IDkxOC4xIDEzMUM5MTcuNiAxMzEuMyA5MTYuNSAxMzEuOCA5MTUuOCAxMzIuMkM5MTQuMSAxMzMuMSA5MTMuMiAxMzMuNCA5MTEgMTM0QzkxMC4xIDEzNC4yIDkwOS4xIDEzNC41IDkwOC45IDEzNC43QzkwOC42IDEzNC44IDkwNy44IDEzNSA5MDcgMTM1LjFDOTA2LjIgMTM1LjIgOTA0LjggMTM1LjQgOTAzLjggMTM1LjZDOTAxLjQgMTM2IDg5NC44IDEzNi4yIDg5MS4xIDEzNlpNNDIxLjEgMTM1LjhDNDE0LjggMTM1LjEgNDA5LjUgMTMzLjMgNDA0LjUgMTMwLjJDMzk3LjUgMTI1LjggMzkyLjUgMTIwLjMgMzg4LjggMTEzLjFDMzg3LjYgMTEwLjcgMzg2IDEwNi42IDM4NiAxMDUuOUMzODYgMTA1LjcgMzg1LjggMTA1LjEgMzg1LjYgMTA0LjZDMzg1IDEwMy4yIDM4NC41IDk4LjkgMzg0LjMgOTQuOUMzODQgODUuMiAzODcuMiA3NS4zIDM5MyA2Ny43QzM5NiA2My45IDQwMS4zIDU5LjEgNDA0LjggNTcuMkM0MDUuMiA1NyA0MDUuNyA1Ni42IDQwNiA1Ni40QzQwNi4yIDU2LjIgNDA2LjYgNTYgNDA2LjcgNTZDNDA2LjkgNTYgNDA3LjQgNTUuOCA0MDggNTUuNUM0MDkuOCA1NC41IDQxMSA1NCA0MTEuNCA1NEM0MTEuNiA1NCA0MTIuMyA1My44IDQxMyA1My41QzQxNi40IDUyLjIgNDE4LjUgNTEuOSA0MjQuOCA1MS45QzQyOC43IDUxLjkgNDMxIDUyIDQzMS44IDUyLjJDNDMyLjQgNTIuNCA0MzMuNCA1Mi43IDQzNC4xIDUyLjhDNDM3IDUzLjQgNDQzIDU2IDQ0NS43IDU3LjdDNDQ2LjIgNTguMSA0NDcuMyA1OC44IDQ0OC4yIDU5LjNDNDUyIDYxLjkgNDU3LjQgNjguMyA0NTkuOSA3My4zQzQ2MS45IDc3LjMgNDYyIDc3LjUgNDYyIDc4QzQ2MiA3OC4zIDQ2Mi4yIDc4LjkgNDYyLjQgNzkuNEM0NjMuNiA4Mi4yIDQ2NC40IDg4IDQ2NC4yIDkxLjlDNDYzLjkgOTYuOCA0NjAuNyAxMDAuNCA0NTUuOCAxMDEuMkM0NTQuNyAxMDEuNCA0NDcuMSAxMDEuNSA0MzAgMTAxLjVDNDEyLjEgMTAxLjUgNDA1LjYgMTAxLjYgNDA1LjMgMTAxLjhDNDA0LjggMTAyLjIgNDA0LjkgMTAyLjggNDA2LjEgMTA1LjFDNDA4LjggMTEwLjQgNDEzLjMgMTE0LjQgNDE4LjUgMTE2LjJDNDIxLjcgMTE3LjQgNDI3LjggMTE3LjUgNDMwLjcgMTE2LjVDNDMxLjUgMTE2LjIgNDMyLjQgMTE2IDQzMi43IDExNkM0MzMuNCAxMTYgNDM3LjQgMTEzLjkgNDM5LjEgMTEyLjhDNDQwLjMgMTExLjkgNDQyLjUgMTA5LjcgNDQzLjMgMTA4LjdDNDQzLjkgMTA3LjkgNDQ0LjMgMTA4LjIgNDQ4LjMgMTExLjdDNDUwLjEgMTEzLjMgNDUyLjMgMTE1LjIgNDUzLjEgMTE1LjlDNDU1LjQgMTE3LjcgNDU4IDEyMC4zIDQ1OCAxMjAuNkM0NTggMTIxLjYgNDUxLjkgMTI3LjEgNDQ4LjQgMTI5LjNDNDQ1LjggMTMwLjkgNDQxLjQgMTMzIDQ0MC44IDEzM0M0NDAuNiAxMzMgNDQwIDEzMy4yIDQzOS41IDEzMy41QzQzOSAxMzMuOCA0MzguMyAxMzQgNDM4LjEgMTM0QzQzNy44IDEzNCA0MzYuOSAxMzQuMiA0MzYgMTM0LjVDNDMyLjEgMTM1LjYgNDI0LjkgMTM2LjMgNDIxLjEgMTM1LjhaTTc0OS40IDEzNS44Qzc0OS4xIDEzNS44IDc0Ny45IDEzNS42IDc0Ni44IDEzNS4zQzczOC45IDEzMy45IDczMy41IDEyOCA3MzEuOCAxMTkuMUM3MzEuMyAxMTYuNCA3MzEgMjEuNSA3MzEuNiAyMS4xQzczMS44IDIwLjkgNzM1LjMgMjAuOCA3NDEuMiAyMC43Qzc1MC4yIDIwLjYgNzUwLjYgMjAuNiA3NTAuOSAyMS4xQzc1MS4yIDIxLjUgNzUxLjIgMjguNiA3NTEuMiA2Ny41Qzc1MS4zIDExMy40IDc1MS4zIDExMy40IDc1MS44IDExNC41Qzc1Mi45IDExNi44IDc1NC44IDExNy43IDc1OC4zIDExNy43Qzc2MC44IDExNy44IDc2MC43IDExNy43IDc2MS42IDEyMC4xQzc2MiAxMjEuMSA3NjIuNCAxMjIuMiA3NjIuNiAxMjIuNUM3NjIuOCAxMjIuOSA3NjMgMTIzLjQgNzYzIDEyMy41Qzc2MyAxMjMuNyA3NjMuMiAxMjQuMyA3NjMuNSAxMjQuOEM3NjMuOCAxMjUuMyA3NjQgMTI1LjkgNzY0IDEyNkM3NjQgMTI2LjIgNzY0LjQgMTI3LjIgNzY0LjkgMTI4LjRDNzY1LjUgMTI5LjggNzY1LjcgMTMwLjYgNzY1LjYgMTMxQzc2NS41IDEzMS41IDc2MC43IDEzNCA3NTkuOCAxMzRDNzU5LjYgMTM0IDc1OC45IDEzNC4yIDc1OC4zIDEzNC41Qzc1Ny44IDEzNC43IDc1Ni43IDEzNSA3NTYgMTM1LjFDNzU1LjIgMTM1LjIgNzUzLjkgMTM1LjUgNzUzIDEzNS42Qzc1MS40IDEzNiA3NTAuNCAxMzYgNzQ5LjQgMTM1LjhaTTgwNS44IDEzNS42QzgwNS41IDEzNS42IDgwNC41IDEzNS40IDgwMy40IDEzNS4yQzgwMS4xIDEzNC45IDc5Ny43IDEzNCA3OTYuNiAxMzMuNEM3OTYuMiAxMzMuMiA3OTUuNyAxMzMgNzk1LjYgMTMzQzc5NS40IDEzMyA3OTQuOSAxMzIuOCA3OTQuNCAxMzIuNUM3OTQgMTMyLjIgNzkzLjUgMTMyIDc5My4zIDEzMkM3OTMgMTMyIDc5Mi4yIDEzMS41IDc4OS45IDEyOS45Qzc4Ny41IDEyOC4yIDc4Ni4zIDEyNy4zIDc4NS4xIDEyNkM3ODIuMiAxMjIuOSA3ODEuNyAxMjIuMyA3ODEuMyAxMjEuOEM3ODEuMSAxMjEuNCA3ODAuMyAxMjAuMiA3NzkuNiAxMTkuMUM3NzguNCAxMTcuMyA3NzcuNiAxMTUuNSA3NzYuOCAxMTMuMkM3NzYuNiAxMTIuOCA3NzYuMiAxMTEuNiA3NzUuOCAxMTAuOEM3NzUuNSAxMDkuOSA3NzUuMSAxMDguMiA3NzUgMTA3LjJDNzc0LjggMTA2LjEgNzc0LjYgMTA0LjYgNzc0LjQgMTAzLjhDNzczLjkgMTAyIDc3My44IDU0LjQgNzc0LjMgNTQuMUM3NzQuNCA1NCA3NzguOCA1My45IDc4My45IDUzLjlDNzkyLjkgNTMuOSA3OTMuMyA1My45IDc5My42IDU0LjRDNzkzLjkgNTQuOCA3OTQgNTguNCA3OTQgNzhDNzk0IDEwMS4yIDc5NCAxMDEuMiA3OTQuNiAxMDMuMUM3OTYuNyAxMDkuMyA4MDAuNiAxMTMuMyA4MDYuOCAxMTUuM0M4MDkuMSAxMTYuMSA4MTUuMSAxMTYuMSA4MTcuNSAxMTUuM0M4MjMuNSAxMTMuMyA4MjcuMyAxMDkuMiA4MjkuNCAxMDIuN0M4MzAuMSAxMDAuNiA4MzAuMSAxMDAuNiA4MzAuMiA3Ny40TDgzMC40IDU0LjFMODQwLjEgNTQuMUw4NDkuOSA1NC4xTDg0OS45IDkzLjZDODUwIDEyMi42IDg0OS45IDEzMy4yIDg0OS43IDEzMy40Qzg0OS4zIDEzMy45IDgzMi44IDEzMy45IDgzMi4zIDEzMy41QzgzMi4xIDEzMy4yIDgzMiAxMzIuMSA4MzIgMTI5LjhDODMyIDEyNS44IDgzMS44IDEyNS4yIDgzMC44IDEyNi41QzgyOS4yIDEyOC43IDgyNiAxMzEuMiA4MjMuNCAxMzIuNUM4MjIuNyAxMzIuOCA4MjEuOCAxMzMuMiA4MjEuNCAxMzMuNEM4MjAuMSAxMzQuMSA4MTcuNyAxMzQuOCA4MTYgMTM1QzgxNS4xIDEzNS4xIDgxNCAxMzUuNCA4MTMuNiAxMzUuNUM4MTMgMTM1LjcgODA2LjcgMTM1LjggODA1LjggMTM1LjZaTTQ4MC42IDEzMy41QzQ4MC4yIDEzMy4xIDQ4MC4xIDU0LjQgNDgwLjUgNTQuMUM0ODEuMSA1My44IDQ5Ny4xIDUzLjggNDk3LjcgNTQuMkM0OTguMiA1NC41IDQ5OC4yIDU0LjcgNDk4LjIgNTguMUM0OTguMiA2Mi4zIDQ5OC4zIDYyLjMgNTAwIDYwLjhDNTAxLjYgNTkuNSA1MDQuNSA1Ny4yIDUwNS40IDU2LjZDNTA2LjcgNTUuNyA1MTIuOCA1MyA1MTMuMyA1M0M1MTMuNiA1MyA1MTQuNyA1Mi44IDUxNS42IDUyLjVDNTE4IDUxLjggNTI1LjkgNTEuNyA1MjguNCA1Mi4zQzUyOS4zIDUyLjYgNTMwLjcgNTIuOCA1MzEuNSA1M0M1MzIuMyA1My4xIDUzMy40IDUzLjUgNTM0IDUzLjlDNTM1IDU0LjUgNTM1IDU0LjUgNTM0LjUgNTUuNUM1MzQuMiA1NiA1MzQgNTYuNyA1MzQgNTYuOUM1MzQgNTcuMSA1MzMuOCA1Ny43IDUzMy41IDU4LjJDNTMzLjIgNTguNyA1MzMgNTkuMyA1MzMgNTkuNEM1MzMgNTkuNiA1MzIuOCA2MC4yIDUzMi41IDYwLjdDNTMyLjIgNjEuMiA1MzIgNjEuOCA1MzIgNjIuMUM1MzIgNjIuNCA1MzEuOCA2Mi45IDUzMS43IDYzLjFDNTMxLjUgNjMuNCA1MzEuMiA2My45IDUzMS4xIDY0LjJDNTMwLjkgNjUuMiA1MzAgNjcuNSA1MjkuNSA2OC43QzUyOS4yIDY5LjIgNTI5IDY5LjggNTI5IDY5LjlDNTI5IDcwLjEgNTI4LjcgNzAuOCA1MjguNCA3MS42QzUyNy43IDczLjEgNTI3LjUgNzMuMiA1MjUuOCA3Mi42QzUyMi4zIDcxLjQgNTE1LjYgNzEuMyA1MTIuMiA3Mi41QzUwNy45IDc0LjEgNTAzLjggNzcuNyA1MDIuMiA4MS4yQzUwMi4xIDgxLjYgNTAxLjggODIuMiA1MDEuNiA4Mi43QzUwMC4yIDg1LjYgNTAwLjIgODUuNSA1MDAgMTEwLjVMNDk5LjkgMTMzLjZMNDkwLjQgMTMzLjdDNDgzLjIgMTMzLjcgNDgwLjggMTMzLjcgNDgwLjYgMTMzLjVaTTU3OSAxMTcuNEM1NzkuNiAxMTcuMiA1ODAuNCAxMTcgNTgwLjggMTE3QzU4MS4zIDExNyA1ODIuMiAxMTYuNyA1ODIuOSAxMTYuNEM1ODMuNiAxMTYgNTg0LjMgMTE1LjggNTg0LjQgMTE1LjhDNTg0LjYgMTE1LjggNTg0LjggMTE1LjYgNTg1IDExNS40QzU4NS4yIDExNS4yIDU4NS41IDExNSA1ODUuNyAxMTVDNTg3IDExNSA1OTIuNyAxMDkuNCA1OTQuMiAxMDYuOEM1OTUuMyAxMDQuOCA1OTYgMTAzLjMgNTk2IDEwM0M1OTYgMTAyLjkgNTk2LjIgMTAyLjMgNTk2LjUgMTAxLjhDNTk3LjggOTkuMiA1OTguNCA5Mi42IDU5Ny41IDg5LjJDNTk3LjIgODguMSA1OTcgODYuOSA1OTcgODYuNUM1OTcgODYuMiA1OTYuOCA4NS41IDU5Ni41IDg1LjFDNTk2LjIgODQuNiA1OTYgODQuMSA1OTYgODMuOUM1OTYgODMuNSA1OTQuOCA4MS4yIDU5NC4xIDgwQzU5Mi45IDc4LjIgNTkyLjUgNzcuOCA1OTEuMyA3Ni4zQzU4OS42IDc0LjUgNTg3LjEgNzIuNiA1ODUuMSA3MS43QzU4NC4zIDcxLjMgNTgzLjMgNzAuOCA1ODIuOSA3MC42QzU4Mi41IDcwLjQgNTgwLjkgNzAgNTc5LjMgNjkuNkM1NzYuMiA2OSA1NzMuMiA2OS4xIDU3MS40IDY5LjdDNTcxIDY5LjkgNTcwLjQgNzAgNTcwLjEgNzBDNTY5LjcgNzAgNTY4LjkgNzAuMiA1NjguMyA3MC41QzU2Ny42IDcwLjggNTY2LjUgNzEuNCA1NjUuOCA3MS43QzU2My41IDcyLjggNTYwIDc1LjcgNTU4LjMgNzhDNTU2LjQgODAuNSA1NTQgODUuNCA1NTQgODYuNkM1NTQgODYuOSA1NTMuOCA4Ny45IDU1My41IDg4LjlDNTUyLjUgOTIuMiA1NTMuMSA5OC44IDU1NC43IDEwMi40QzU1Ni44IDEwNy41IDU1OC42IDEwOS45IDU2Mi40IDExMy4xQzU2Ni43IDExNi43IDU3NSAxMTguOCA1NzkgMTE3LjRaTTMzMy42IDExNi4zQzMzNi41IDExNS42IDMzOS44IDExNC4xIDM0MiAxMTIuNEMzNDUuNiAxMDkuNSAzNDcuMSAxMDcuOCAzNDguNyAxMDQuN0wzNDkuOCAxMDIuN0wzNDkuOCA5NEMzNDkuOCA4My43IDM1MCA4NC42IDM0Ni4yIDc5LjNDMzQ0LjggNzcuNCAzNDAuOCA3NC4zIDMzOC4yIDczLjJDMzM3LjkgNzMuMSAzMzcuMyA3Mi44IDMzNi45IDcyLjZDMzM0LjIgNzEuMyAzMjguOSA3MC43IDMyNiA3MS40QzMyNSA3MS42IDMyMy43IDcxLjkgMzIzLjEgNzJDMzIyLjUgNzIuMSAzMjEuOCA3Mi4zIDMyMS42IDcyLjVDMzIxLjMgNzIuNiAzMjAuNCA3My4xIDMxOS40IDczLjVDMzE2LjIgNzUgMzExLjkgNzkuMSAzMTAuMiA4Mi4xQzMwOC45IDg0LjYgMzA4IDg2LjUgMzA4IDg3QzMwOCA4Ny4zIDMwNy44IDg4LjIgMzA3LjUgODguOUMzMDYuOCA5MC44IDMwNi44IDk2LjQgMzA3LjQgOTguNkMzMDcuNiA5OS41IDMwNy45IDEwMC41IDMwOCAxMDFDMzA4LjIgMTAyIDMxMC41IDEwNi40IDMxMS40IDEwNy42QzMxMi41IDEwOSAzMTUuNiAxMTIuMSAzMTYuOCAxMTIuOUMzMTguNyAxMTQuMiAzMjIuOCAxMTYgMzIzLjggMTE2QzMyNC4xIDExNiAzMjQuOSAxMTYuMiAzMjUuNSAxMTYuNEMzMjYuOSAxMTYuOCAzMzEuNCAxMTYuOCAzMzMuNiAxMTYuM1pNNjc5IDExNS4zQzY4Ni43IDExMi45IDY5Mi4zIDEwNi45IDY5NC4zIDk5LjFDNjk1LjIgOTUuNyA2OTUuMyA5MS4yIDY5NC41IDg4LjdDNjk0LjIgODcuOSA2OTQgODYuOSA2OTQgODYuN0M2OTQgODUuNiA2OTEuNCA4MSA2ODkuNiA3OC43QzY4Ni43IDc1LjMgNjgzLjMgNzMgNjc4LjYgNzEuNUM2NzYuNyA3MC44IDY2OS45IDcwLjYgNjY3LjkgNzEuMkM2NjIuMiA3Mi43IDY1Ny40IDc2LjEgNjU0LjQgODAuOEM2NTIuMiA4NC4yIDY1Mi4yIDg0LjIgNjUyLjMgOTMuOEw2NTIuMyAxMDIuMUw2NTMuMyAxMDQuMUM2NTQuOSAxMDcuMyA2NTcuNyAxMTAuNSA2NjAuNSAxMTIuNEM2NjIuNCAxMTMuNiA2NjUuMSAxMTUgNjY1LjYgMTE1QzY2NS45IDExNSA2NjYuNCAxMTUuMiA2NjYuOCAxMTUuNEM2NjguOCAxMTYuNCA2NzUuNiAxMTYuNCA2NzkgMTE1LjNaTTcwLjkgOTMuOEM3MC43IDkzLjQgNzEgOTIuMiA3MS41IDkxLjVDNzIuNCA5MC4yIDczLjcgODguMSA3NC41IDg2LjdDNzQuOSA4NS45IDc1LjQgODUuMiA3NS42IDg1Qzc1LjggODQuOCA3NiA4NC42IDc2IDg0LjVDNzYgODQuNCA3Ni40IDgzLjYgNzYuOSA4Mi44Qzc3LjQgODIgNzggODEuMiA3OC4xIDgxQzc4LjQgODAuNCA4MS4yIDc2LjEgODIgNzQuN0M4Mi40IDc0LjEgODMuMSA3My4xIDgzLjUgNzIuNEM4My45IDcxLjcgODQuNiA3MC42IDg1IDcwQzg1LjQgNjkuNCA4NS44IDY4LjcgODUuOSA2OC41Qzg2IDY4LjMgODYuNSA2Ny41IDg3LjEgNjYuNkM4Ny43IDY1LjcgODguNiA2NC4zIDg5LjEgNjMuNUM5MC40IDYxLjQgOTEuNyA1OS4zIDkyLjQgNTguMkM5Mi43IDU3LjcgOTMgNTcuMiA5MyA1Ny4xQzkzIDU2LjkgOTMuMiA1Ni43IDkzLjQgNTYuNUM5My42IDU2LjMgOTMuOSA1NS45IDk0IDU1LjZDOTQuMiA1NS40IDk0LjYgNTQuNiA5NSA1NEM5NS40IDUzLjQgOTYuMSA1Mi4zIDk2LjUgNTEuNkM5Ni45IDUwLjkgOTcuNiA0OS45IDk4IDQ5LjJDOTguNCA0OC42IDk4LjkgNDcuOSA5OSA0Ny42Qzk5LjEgNDcuNCAxMDAgNDYgMTAwLjkgNDQuNkMxMDEuOCA0My4yIDEwMi43IDQxLjcgMTAzIDQxLjJDMTA3LjEgMzMuNyAxMTcuMiAyMy4yIDEyMy41IDE5LjlDMTI0IDE5LjYgMTI0LjggMTkuMiAxMjUuMiAxOUMxMjUuNyAxOC43IDEyNi43IDE4LjIgMTI3LjQgMTcuOEMxMjkuNSAxNi42IDEzNi40IDE0IDEzNy40IDE0QzEzNy42IDE0IDEzOC4zIDEzLjggMTM4LjkgMTMuNkMxMzkuNCAxMy40IDE0MS41IDEzIDE0My41IDEyLjZDMTQ3LjEgMTIgMTQ3LjEgMTIgMTY3LjUgMTJDMTkwLjUgMTIgMTg4LjYgMTEuOCAxOTAuNCAxNEMxOTEuMyAxNS4xIDE5MS41IDE4LjcgMTkwLjcgMjAuMkMxOTAuNCAyMC43IDE5MC4xIDIxLjUgMTkwIDIyQzE4OS43IDIzLjEgMTg4LjkgMjUuNiAxODguNCAyNi43QzE4OC4yIDI3LjEgMTg4IDI3LjYgMTg4IDI3LjhDMTg4IDI4LjEgMTg3LjggMjguNiAxODcuNyAyOS4xQzE4Ny4zIDMwIDE4Ni44IDMxLjMgMTg1LjcgMzQuOEMxODUuMyAzNi4xIDE4NC43IDM3LjYgMTg0LjUgMzguMkMxODMuOSAzOS44IDE4Mi4zIDQ0LjcgMTgyIDQ1LjlDMTgxLjggNDYuNCAxODEuNiA0NyAxODEuNSA0Ny4xQzE4MS40IDQ3LjMgMTgxLjIgNDcuOCAxODEgNDguNEMxODAuNyA0OS41IDE4MC4xIDUxLjQgMTc5LjYgNTIuOEMxNzkuNCA1My4yIDE3OS4xIDU0LjEgMTc4LjkgNTQuOEMxNzcuNCA1OS41IDE3Ni45IDYxIDE3Ni41IDYyQzE3Ni4zIDYyLjYgMTc1LjcgNjQuMiAxNzUuMyA2NS41QzE3NC45IDY2LjggMTc0LjQgNjguMyAxNzQuMiA2OC44QzE3NC4xIDY5LjIgMTczLjcgNzAuMiAxNzMuNSA3MC45QzE3My4zIDcxLjYgMTcyLjkgNzIuNSAxNzIuOCA3M0MxNzIuNiA3My41IDE3Mi4zIDc0LjQgMTcyLjEgNzVDMTcxLjQgNzcuNSAxNjkuOSA4MS43IDE2OS41IDgyLjdDMTY5LjIgODMuMyAxNjkgODQgMTY5IDg0LjJDMTY5IDg0LjQgMTY4LjggODUuMSAxNjguNSA4NS42QzE2OC4yIDg2LjIgMTY4IDg2LjggMTY4IDg3QzE2OCA4Ny4zIDE2Ny44IDg3LjkgMTY3LjUgODguNUMxNjcuMiA4OS4xIDE2NyA4OS44IDE2NyA5MC4xQzE2NyA5MC40IDE2Ni43IDkxLjIgMTY2LjQgOTEuOUwxNjUuOCA5My4xTDExOS4xIDkzLjJDNzguMyA5My4yIDcyLjQgOTMuMyA3MS45IDkzLjZDNzEuMyA5NC4xIDcxLjEgOTQuMSA3MC45IDkzLjhaTTQ0My4xIDg2LjJDNDQzLjcgODUuOCA0NDMuMyA4NC4yIDQ0MiA4MkM0NDEuNiA4MS4yIDQ0MS4xIDgwLjMgNDQwLjkgNzkuOUM0NDAgNzcuOSA0MzUuNyA3NCA0MzMuMSA3Mi44QzQyOS44IDcxLjIgNDI5LjIgNzEuMSA0MjQuNSA3MS4xQzQyMC4xIDcxLjEgNDIwLjEgNzEuMSA0MTcuOCA3Mi4xQzQxNi40IDcyLjYgNDE1LjEgNzMuMyA0MTQuNyA3My41QzQxNC4zIDczLjggNDE0IDc0IDQxMy45IDc0QzQxMy40IDc0IDQwOS44IDc3LjMgNDA4LjUgNzguOUM0MDYuOSA4MC45IDQwNSA4NC40IDQwNSA4NS4zQzQwNSA4NS43IDQwNS4yIDg2LjEgNDA1LjQgODYuMkM0MDYuMSA4Ni42IDQ0Mi41IDg2LjYgNDQzLjEgODYuMloiLz48cGF0aCBmaWxsPSIjNDQ3NGVlIiBzdHJva2U9IiM0NDc0ZWUiIHN0cm9rZS13aWR0aD0iMC42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yMC40IDE3My44QzIwLjMgMTczLjYgMjAuNiAxNzIuOSAyMS4xIDE3Mi4yQzIxLjUgMTcxLjQgMjIgMTcwLjYgMjIuMiAxNzAuNEMyMy4yIDE2OC42IDI1LjUgMTY1LjEgMjYuMSAxNjQuMkMyNi40IDE2My42IDI2LjggMTYzIDI2LjkgMTYyLjhDMjcgMTYyLjUgMjcuMyAxNjIuMSAyNy41IDE2MS44QzI4IDE2MSAyOS4yIDE1OS4xIDMwLjYgMTU2LjhDMzEuMiAxNTUuOSAzMi4xIDE1NC41IDMyLjYgMTUzLjdDMzMuMiAxNTIuOCAzNCAxNTEuNSAzNC41IDE1MC43QzM0LjkgMTUwIDM1LjggMTQ4LjUgMzYuNSAxNDcuNUMzNy4yIDE0Ni41IDM3LjkgMTQ1LjQgMzggMTQ1LjFDMzguMSAxNDQuOCAzOC44IDE0My44IDM5LjQgMTQyLjlDNDAgMTQxLjkgNDAuNyAxNDAuNyA0MSAxNDAuMkM0MS4zIDEzOS44IDQyLjIgMTM4LjQgNDMgMTM3LjFDNDMuOCAxMzUuOSA0NC45IDEzNC4yIDQ1LjQgMTMzLjRDNDUuOSAxMzIuNiA0Ni44IDEzMS4xIDQ3LjQgMTMwLjFDNDggMTI5LjIgNDguOSAxMjcuNyA0OS40IDEyNi45QzQ5LjkgMTI2IDUwLjYgMTI0LjkgNTEgMTI0LjJDNTEuNCAxMjMuNiA1Mi4xIDEyMi42IDUyLjUgMTIxLjlDNTIuOSAxMjEuMiA1My42IDEyMC4xIDU0IDExOS42QzU0LjMgMTE5IDU1LjIgMTE3LjYgNTUuOSAxMTYuNEM1Ni41IDExNS4zIDU4IDExMy4xIDU5LjEgMTExLjVDNjAuMSAxMDkuOSA2MSAxMDguNSA2MSAxMDguNEM2MSAxMDguMyA2MS40IDEwNy41IDYyIDEwNi43QzYyLjUgMTA1LjkgNjMgMTA1LjIgNjMgMTA1LjFDNjMgMTA1LjEgNjMuNCAxMDQuNSA2My44IDEwMy44QzY0LjYgMTAyLjcgNjYuNyA5OS4zIDY3IDk4LjZDNjcuMSA5OC41IDY3LjggOTcuNCA2OC42IDk2LjJDNjkuOCA5NC4zIDcwLjIgOTQgNzAuNyA5NEM3MS4xIDk0IDcxLjYgOTMuOCA3MS45IDkzLjZDNzIuNCA5My4zIDc2LjEgOTMuMiAxMDIuMyA5My4yTDEzMi4xIDkzLjJMMTMyLjMgOTQuM0MxMzIuNCA5NC45IDEzMi42IDk1LjcgMTMyLjggOTZDMTMzLjIgOTYuOSAxMzMuNSA5OCAxMzMuMiA5OC4xQzEzMyA5OC4zIDEzMiA5Ni41IDEzMiA5NS45QzEzMiA5NS40IDEzMS4zIDk0LjkgMTMxLjEgOTUuM0MxMzEgOTUuNCAxMzAuOSAxMDkuOCAxMzEgMTI3LjJDMTMxIDE1Ni45IDEzMC45IDE2MiAxMzAuNCAxNjRDMTMwLjIgMTY0LjUgMTI3LjMgMTY2LjQgMTI0LjIgMTY3LjlDMTIyLjkgMTY4LjUgMTIxLjYgMTY5LjIgMTIxLjIgMTY5LjRDMTIwLjYgMTY5LjcgMTE5LjQgMTcwLjIgMTE2LjUgMTcxLjJDMTEzLjIgMTcyLjMgMTExLjQgMTcyLjggMTA5IDE3My4xQzEwNy43IDE3My4zIDEwNi4xIDE3My42IDEwNS40IDE3My43QzEwMy43IDE3NC4xIDIwLjYgMTc0LjEgMjAuNCAxNzMuOFoiLz48cGF0aCBmaWxsPSIjNzljNGY1IiBzdHJva2U9IiM3OWM0ZjUiIHN0cm9rZS13aWR0aD0iMC42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xOTUgMTc0QzE5Mi45IDE3My45IDE5MC44IDE3My43IDE5MC40IDE3My41QzE5MCAxNzMuNCAxODguOCAxNzMuMiAxODcuNyAxNzNDMTg1LjkgMTcyLjggMTgwLjIgMTcxLjIgMTc4LjMgMTcwLjRDMTc3LjkgMTcwLjIgMTc3LjMgMTcwIDE3NyAxNzBDMTc2LjggMTcwIDE3Ni40IDE2OS44IDE3Ni4xIDE2OS42QzE3NS44IDE2OS40IDE3NC41IDE2OC43IDE3My4xIDE2OEMxNjUuOSAxNjQuMyAxNTcuOCAxNTcuNSAxNTQuMSAxNTIuMkMxNTMuNCAxNTEuMyAxNTIuMyAxNDkuNyAxNTEuNSAxNDguN0MxNTAuOCAxNDcuNyAxNTAuMSAxNDYuNiAxNTAgMTQ2LjJDMTQ5LjggMTQ1LjkgMTQ5LjQgMTQ1LjMgMTQ5LjEgMTQ1QzE0OC42IDE0NC40IDE0OC41IDE0NC4xIDE0OC42IDE0My42QzE0OC43IDE0MyAxNDguNSAxNDIuMyAxNDcuNiAxNDAuNEMxNDcgMTM5LjEgMTQ2LjUgMTM3LjkgMTQ2LjUgMTM3LjdDMTQ2LjUgMTM3LjUgMTQ2LjMgMTM2LjkgMTQ2IDEzNi40QzE0NS43IDEzNS44IDE0NS41IDEzNS4zIDE0NS41IDEzNS4xQzE0NS41IDEzNSAxNDUgMTMzLjMgMTQ0LjQgMTMxLjVDMTQzLjcgMTI5LjYgMTQzLjIgMTI4IDE0My4xIDEyNy44QzE0My4xIDEyNy41IDE0Mi45IDEyNi45IDE0Mi42IDEyNi40QzE0Mi40IDEyNS44IDE0Mi4yIDEyNS4xIDE0Mi4yIDEyNC44QzE0Mi4yIDEyNC41IDE0MiAxMjMuOCAxNDEuOCAxMjMuMkMxNDEuNSAxMjIuNiAxNDEuMyAxMjEuOSAxNDEuMyAxMjEuN0MxNDEuMyAxMjEuNCAxNDEuMSAxMjAuOCAxNDAuOSAxMjAuNEMxNDAuMyAxMTguOSAxMzkuNiAxMTYuOSAxMzguOSAxMTQuNkMxMzguNSAxMTMuNCAxMzcuOSAxMTEuOCAxMzcuNiAxMTEuMUMxMzcuMyAxMTAuMyAxMzcgMTA5LjUgMTM3IDEwOS4xQzEzNyAxMDguOCAxMzYuOCAxMDguMiAxMzYuNiAxMDcuOUMxMzYuNCAxMDcuNSAxMzYuMiAxMDYuOSAxMzYuMSAxMDYuNEMxMzYuMSAxMDYgMTM1LjggMTA0LjggMTM1LjQgMTAzLjlDMTM1IDEwMi45IDEzNC42IDEwMS42IDEzNC40IDEwMC45QzEzMy45IDk5LjIgMTMzLjMgOTcuNCAxMzIuNyA5NS45QzEzMi40IDk1LjMgMTMyLjMgOTQuNCAxMzIuMyA5NEMxMzIuNCA5My40IDEzMi40IDkzLjQgMTQ0LjYgOTMuNEMxNTEuNCA5My41IDE1OSA5My40IDE2MS41IDkzLjNDMTY5LjYgOTIuOSAxOTkuNCA5MyAyMDEuNyA5My40QzIwMi45IDkzLjYgMjA0LjYgOTMuOCAyMDUuNyA5My45QzIwNi44IDk0IDIwNy45IDk0LjIgMjA4LjMgOTQuNEMyMDguNyA5NC42IDIwOS42IDk0LjkgMjEwLjMgOTVDMjExLjUgOTUuMiAyMTUuMyA5Ni41IDIxNy4xIDk3LjRDMjE3LjUgOTcuNiAyMTguNiA5OCAyMTkuNCA5OC4zQzIyMC4yIDk4LjcgMjIxLjYgOTkuNCAyMjIuNSA5OS45QzIyMy4zIDEwMC4zIDIyNC4xIDEwMC44IDIyNC4yIDEwMC44QzIyNC4yIDEwMC43IDIyNC43IDEwMSAyMjUuMSAxMDEuNEMyMjUuNiAxMDEuNyAyMjYgMTAyIDIyNi4xIDEwMkMyMjYuMiAxMDIgMjI2LjggMTAyLjQgMjI3LjUgMTAzQzIyOC4xIDEwMy41IDIyOS4xIDEwNC4yIDIyOS42IDEwNC42QzIzMC4yIDEwNC45IDIzMS4zIDEwNS45IDIzMi4xIDEwNi42QzIzMi45IDEwNy4zIDIzNC4yIDEwOC40IDIzNC44IDEwOUMyMzYuNiAxMTAuNiAyNDEgMTE2LjIgMjQzLjIgMTE5LjVDMjQ0LjIgMTIxLjEgMjQ1LjUgMTIzIDI0NiAxMjMuOEMyNDYuNiAxMjQuNiAyNDcgMTI1LjMgMjQ3IDEyNS40QzI0NyAxMjUuNSAyNDcuNSAxMjYuMyAyNDggMTI3LjFDMjQ4LjYgMTI3LjkgMjQ5IDEyOC42IDI0OSAxMjguN0MyNDkgMTI4LjggMjQ5LjUgMTI5LjYgMjUwLjEgMTMwLjVDMjUwLjcgMTMxLjQgMjUyLjUgMTM0LjMgMjU0LjEgMTM2LjlDMjU2LjkgMTQxLjQgMjU3LjkgMTQyLjkgMjYxLjUgMTQ4LjZDMjYzLjcgMTUyIDI2OCAxNTguOSAyNjguOSAxNjAuNkMyNjkuMSAxNjEgMjY5LjcgMTYxLjggMjcwLjEgMTYyLjRDMjcwLjUgMTYyLjkgMjcxLjQgMTY0LjMgMjcyLjEgMTY1LjVDMjcyLjggMTY2LjYgMjczLjggMTY4LjMgMjc0LjUgMTY5LjNDMjc2IDE3MS42IDI3Ni44IDE3My4yIDI3Ni42IDE3My43QzI3Ni42IDE3My45IDI3Ni4xIDE3NCAyNzUuNCAxNzRDMjUwLjYgMTc0LjEgMTk3LjggMTc0LjEgMTk1IDE3NFoiLz48L3N2Zz4=" alt="AeroPlus">
+      <div class="sub">IFR Minima</div>
+    </div>
+    <div class="hdr-r">
+      <button class="syncpill online" onclick="toast('Your calculations are stored on this device')"><span class="dot"></span><span>On this device</span></button>
+    </div>
+  </div>
+  <div id="main"></div>
+  <div class="tabbar" id="tabbar"></div>
+</div>
+<div id="sheetMount"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const APP_VERSION="2026-12-14 a";
+const KEY="aeroplus_ifrminima_v1";
+const FAQ=[{"q": "For whom is this app made?", "a": ["This app is made for pilots who would like to calculate the Decision Altitude/Height (DA/H) or Minimum Descent Altitude/Height (MDA/H) on instrument approaches based on the Appendix 1 (New) to EU-OPS 1.430 using AIP/Eurocontrol supplied approach plates."]}, {"q": "What is the basis for the calculation in this app?", "a": [{"link": "http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=OJ:L:2008:254:0001:0238:EN:PDF", "text": "EU-OPS. See the full document here."}]}, {"q": "Why do we want to calculate the DA (DH) or MDA (MDH) when this figure is present on commercial approach plates?", "a": ["In Europe all countries provide state approach plates for free. These approach plates normally don't show the DA (DH) or MDA (MDH) as its values depend on the OPS in place. By entering the appropriate data from the those free AIP/Eurocontrol plates, you can calculate the DA (DH) or MDA (MDH) with this app based on EU-OPS 1.430. Operators need approval to use these or any other calculated minima from the authorities. The calculations we offer are advisory only and might not be legal to use in flight."]}, {"q": "How do you handle the LPV approach?", "a": ["The LPV approach is an instrument procedure which utilizes lateral and vertical guidance but does not meet the requirements established for precision approach and landing operations. It is considered an APV approach."]}, {"q": "What does Compliant NPA mean?", "a": ["A non-precision approach is compliant with section (c).1.(ii) (on page 73 of this doc) if all of the following are true:\n\nNominal vertical profile not steeper than 4.5° (7.87%) (for CAT A/B).\nThe final approach segment is at least 3NM.\nThe final approach track is offset by not more than 15°(for CAT A/B).\nThe fix where the descent is initiated is defined by more than timing.\nIf the MAPt is determined by timing, the distance from FAF to THR is not greater than 8nm.", {"link": "http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=OJ:L:2008:254:0001:0238:EN:PDF", "text": "EU-OPS. See the full document here."}]}, {"q": "What should I set when I don’t know the type of approach light system?", "a": ["We recommend to set BALS. The approach light system has no effect on the DA (DH) or MDA (MDH). It only has effect on the RVR required for your landing."]}, {"q": "What does FALS stand for?", "a": ["FALS = Full Approach Light System - Precision approach CAT I Lighting System (HIALS 720m or more) distance coded centrelines, Barrette centreline"]}, {"q": "What does IALS stand for?", "a": ["IALS = Intermediate Approach Light System - Simple approach lighting system (HIALS 420m-719m) single source, Barrette"]}, {"q": "What does BALS stand for?", "a": ["BALS = Basic approach light system - Any other approach lighting system (HIALS, MIALS or ALS 210m-419m)"]}, {"q": "What does NALS stand for?", "a": ["NALS = No approach light system - Any other approach lighting system (HIALS, MIALS or ALS < 210m) or no approach lights"]}, {"q": "What does APV mean?", "a": ["APV stands for Approach and landing with vertical guidance. This approach type is a relative new approach type in the aviation world. It's more accurate than NPA approaches but does not meet the requirements established for a PA. Normally it is a combination between a GNSS system with baro or an SBAS system."]}, {"q": "What does PA mean?", "a": ["An Precision Approach (PA), such as an ILS."]}, {"q": "What does NPA mean?", "a": ["NPA stands for Non Precision Approach. A good example is an NDB approach."]}, {"q": "What is an LOC approach?", "a": ["A LOCalizer only approach. No vertical guidance is given with this approach type."]}, {"q": "What does SRA mean?", "a": ["A Surveillance Radar Approach (SRA) is an approach where a air traffic controller is your guidance to the ground. This controller will tell you exactly where you have to be at what altitude to reach the ground safely. At a certain point the controller will stop guiding you, from that moment you have to be visual with the landing area. The numbers behind SRA is the distance from the threshold to where the controller will provide guidance."]}, {"q": "What does OCA or OCH mean?", "a": ["Obstacle Clearance Altitude or Height."]}, {"q": "Where can I find the Threshold Elevation?", "a": ["The Threshold Elevation is normally found on the approach plate for the desired runway."]}, {"q": "What does A/P mean?", "a": ["A/P stands for Auto Pilot."]}, {"q": "What does Flying CDFA mean?", "a": ["‘Continuous descent final approach (CDFA)’ means a technique, consistent with stabilized approach procedures, for flying the final-approach segment of a non- precision instrument approach procedure as a continuous descent, without level- off, from an altitude/height at or above the final approach fix altitude/height to a point approximately 15 m (50 ft) above the landing runway threshold or the point where the flare maneuver shall begin for the type of aircraft flown."]}, {"q": "How are the Aircraft Categories defined?", "a": ["A grouping of aircraft based on the landing reference speed or threshold crossing speed (VRef), if specified, or if VRef is not specified, 1.3 x VS0 (stall speed in landing configuration) at the maximum certificated landing weight. An aircraft fits in only one category. If it is necessary to maneuver at speeds in excess of the upper limit of a speed range for a category, the minimums for the next higher category should be used. For example, an aircraft which falls in Category A, but is circling to land at a speed in excess of 91 knots, should use the approach Category B minimums when circling to land.\n\t\t\t\t\nThe categories are as follows:\n\nCategory A: Speed 90 knots or less.\nCategory B: Between 91 and 120 knots.\nCategory C: Between 121 and 140 knots.\nCategory D: Between 141 knots and 165 knots.\nCategory E: Speed 166 knots or more.\nCategory E is only used for certain Military Aircraft and not considered in this app."]}, {"q": "What does CMV mean?", "a": ["CMV = Converted Met Visibility, which is the Reported Met Visibility multiplied by a factor x, where x depends on the Lighting in use:\n\nHI approach and runway lighting: \nDay: x=1.5, Night: x=2.0\n\nAny other lighting:\nDay: x=1.0, Night: x=1.5\n\nNo lighting:\nDay=1.0, Night:\tx=n/a"]}];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= Calculation (EU-OPS 1.430 Appendix 1 (New)), same as the iOS app ================= */
+// Table 5: per row the (max) DH/MDH, then RVR for FALS, IALS, BALS, NALS
+const RVRdb=[[210,550,750,1000,1200],[220,550,800,1000,1200],[230,550,800,1000,1200],[240,550,800,1000,1200],[250,550,800,1000,1300],[260,600,800,1100,1300],[280,600,900,1100,1300],[300,650,900,1200,1400],[320,700,1000,1200,1400],[340,800,1100,1300,1500],[360,900,1200,1400,1600],[380,1000,1300,1500,1700],[400,1100,1400,1600,1800],[420,1200,1500,1700,1900],[440,1300,1600,1800,2000],[460,1400,1700,1900,2100],[480,1500,1800,2000,2200],[500,1500,1800,2100,2300],[520,1600,1900,2100,2400],[540,1700,2000,2200,2400],[560,1800,2100,2300,2500],[580,1900,2200,2400,2600],[600,2000,2300,2500,2700],[620,2100,2400,2600,2800],[640,2200,2500,2700,2900],[660,2300,2600,2800,3000],[680,2400,2700,2900,3100],[700,2500,2800,3000,3200],[720,2600,2900,3100,3300],[740,2700,3000,3200,3400],[760,2700,3000,3300,3500],[800,2900,3200,3400,3600],[850,3100,3400,3600,3800],[900,3300,3600,3800,4000],[950,3600,3900,4100,4300],[1000,3800,4100,4300,4500],[1100,4100,4400,4600,4900],[1200,4600,4900,5000,5000],[99999,5000,5000,5000,5000]];
+const SYSMIN=[200,250,250,250,300,350,300,300,250,350,300,350];   // ILS, APV ... VDF
+const MDH_MAX=[400,500,600,700], RVR_MAX=[1500,1600,2400,3600], RVR_ILS_APV=[1500,1500,2400,2400], RVR_OTH_CDFA=[1500,1500,2400,2400], RVR_OTH_NOCDFA=[1000,1000,1200,1200];
+const APPS=["ILS","APV","LOC","SRA 0.5","SRA 1","SRA 2","LNAV","VOR","VOR/DME","NDB","NDB/DME","VDF"];
+const LIGHTS={1:"FALS",2:"IALS",3:"BALS",4:"No lights"};
+const CATS=["CAT A","CAT B","CAT C","CAT D"];
+function rvrFrom(mdh,l){ let i=0; for(;i<38;i++) if(mdh<=RVRdb[i][0]) break; return RVRdb[i][l]; }
+function calc(m){
+  const t=+m.approachType, l=+m.lighting, och=+m.och||0, cat=+m.planeCategory, SP=!!m.isSinglePilot, COMPL=!!m.isCompliantNPA, AP=!!m.isApCoupled, CIRC=!!m.isCircling;
+  const CDFA=t<2?true:!!m.isFlyingCDFA; let elev=+m.elevation||0; const elevAd=+m.elevationAd||0;
+  if(CIRC||(t>=2&&elevAd-elev<=7)) elev=elevAd;
+  let mdh=Math.max(SYSMIN[t],och); if(CIRC) mdh=Math.max(mdh,MDH_MAX[cat]);
+  let mda=mdh+elev, rvr=rvrFrom(mdh,l);
+  if(t<2) rvr=Math.min(rvr,RVR_ILS_APV[cat]);
+  else if(COMPL&&mdh<=1200&&CDFA){ rvr=Math.max(rvr,750); rvr=Math.min(rvr,RVR_OTH_CDFA[cat]); }
+  else { if(!CDFA) rvr+=cat<2?200:400; rvr=Math.max(rvr,RVR_OTH_NOCDFA[cat]); }
+  rvr=Math.min(rvr,5000);
+  if(t===1) rvr=Math.max(rvr,600);
+  if(SP&&t<2&&!AP) rvr=Math.max(rvr,800);
+  if(SP&&t>=2) rvr=Math.max(rvr,800);
+  if(CIRC) rvr=Math.max(rvr,RVR_MAX[cat]);
+  const r={decision:CDFA&&!CIRC, alt:mda, hgt:mdh, vis:rvr, cmv:false, usedElev:elev};
+  if(rvr>1500) r.cmv=true;
+  // derived DA: only for CDFA on a non-precision approach
+  if(DB.defaults.useDDA&&r.decision&&t>=2) r.dda=mda+(+DB.defaults.ddaOffset||0);
+  return r;
+}
+const lbl=r=>({a:r.decision?"DA":"MDA",h:r.decision?"DH":"MDH",v:r.cmv?"CMV":"RVR"});
+
+/* ================= Data ================= */
+// Shared calculations: in this version sample data; from the AeroPlus server once that is linked.
+// Verified = checked by AeroPlus. Community = calculated by other pilots; it counts as consistent when at least two agree.
+const SHARED=[
+  {id:"s1",kind:"verified",verified:"2015-08-02",saveIcao:"EBLG",saveRunway:"05R",approachType:0,lighting:2,och:171,elevationAd:659,elevation:652,isSinglePilot:true,isApCoupled:true,isCompliantNPA:false,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"s2",kind:"verified",verified:"2015-07-11",saveIcao:"EBAW",saveRunway:"11",approachType:7,lighting:3,och:510,elevationAd:39,elevation:36,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"s3",kind:"verified",verified:"2015-07-11",saveIcao:"EBAW",saveRunway:"29",approachType:0,lighting:2,och:166,elevationAd:39,elevation:39,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"s4",kind:"verified",verified:"2015-06-20",saveIcao:"EBCI",saveRunway:"07",approachType:7,lighting:3,och:430,elevationAd:614,elevation:614,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"s5",kind:"verified",verified:"2015-06-20",saveIcao:"EBCI",saveRunway:"25",approachType:0,lighting:1,och:158,elevationAd:614,elevation:584,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"c1",kind:"community",n:3,agree:3,saveIcao:"EHRD",saveRunway:"24",approachType:0,lighting:1,och:130,elevationAd:-15,elevation:-13,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"c2",kind:"community",n:2,agree:2,saveIcao:"EHGG",saveRunway:"23",approachType:0,lighting:1,och:160,elevationAd:17,elevation:15,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"c3",kind:"community",n:2,agree:1,saveIcao:"EHLE",saveRunway:"05",approachType:6,lighting:4,och:410,elevationAd:-13,elevation:-14,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"c4",kind:"community",n:1,agree:1,saveIcao:"EDDK",saveRunway:"14L",approachType:0,lighting:1,och:213,elevationAd:302,elevation:290,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0},
+  {id:"c5",kind:"community",n:4,agree:4,saveIcao:"LFPN",saveRunway:"25R",approachType:6,lighting:3,och:420,elevationAd:538,elevation:530,isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0}];
+const DEF_DEFAULTS={isSinglePilot:true,isApCoupled:true,isCompliantNPA:true,isFlyingCDFA:true,isCircling:false,planeCategory:0,lighting:3,approachType:0,useDDA:false,ddaOffset:50};
+let DB=(()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } })();
+DB.mine=DB.mine||[]; DB.defaults=Object.assign({},DEF_DEFAULTS,DB.defaults||{}); if(DB.showDisclaimer==null) DB.showDisclaimer=true;
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){} }
+let STATIONS=null;
+async function stations(){ if(STATIONS) return STATIONS; try{ const a=await (await fetch("stations.json")).json(); STATIONS={}; a.forEach(x=>STATIONS[x[0]]={id:x[0],name:x[1],elev:x[4],cc:x[5],city:x[6]}); }catch(e){ STATIONS={}; } return STATIONS; }
+
+/* ================= Views ================= */
+let PAGE="list", FILTER="all", Q="";
+const TABS=[["list","Minima",'<path d="M8 21 10.5 3h3L16 21Z"/><path d="M12 6v2M12 11v2M12 16v2"/>'],["faq","FAQ",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'],["settings","Settings",'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']];
+function go(p){ PAGE=p; render(); window.scrollTo(0,0); }
+function render(){
+  document.getElementById("tabbar").innerHTML=TABS.map(([k,l,s])=>`<button class="tab ${PAGE===k?"on":""}" onclick="go('${k}')"><span class="ic"><svg class="ico" viewBox="0 0 24 24">${s}</svg></span><span class="lb">${l}</span></button>`).join("");
+  document.getElementById("main").innerHTML=`<div class="wrap">${({list:vList,faq:vFaq,settings:vSettings}[PAGE]||vList)()}</div>`;
+}
+function status(m){
+  if(m.kind==="verified") return {c:"#1f9d57",t:"Verified* calculation",s:""};
+  if(m.kind==="community"){ const ok=m.agree>=2&&m.agree===m.n;
+    if(ok) return {c:"#1f9d57",t:"Community effort* calculation",s:`${m.n} pilots agree`};
+    if(m.n===1) return {c:"#e48206",t:"Community calculation",s:"1 pilot · not yet confirmed"};
+    return {c:"#df3e11",t:"Community calculation",s:`${m.agree} of ${m.n} agree · check yourself`}; }
+  return {c:"#3a5ae7",t:"My calculation",s:m.updated?new Date(m.updated).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):""};
+}
+function rwySvg(rw){ const n=parseInt(rw,10); const h=isNaN(n)?0:(n%36)*10;
+  return `<svg class="rwy" viewBox="-20 -20 40 40"><g transform="rotate(${h})" stroke="#6a72a8" stroke-width="1.6" fill="#fff"><rect x="-4.5" y="-17" width="9" height="34" rx="1"/><path d="M0 -12v4M0 -3v4M0 6v4" stroke-width="1.2"/><path d="M-3 13.5v2.5M-1 13.5v2.5M1 13.5v2.5M3 13.5v2.5" stroke-width="1"/></g></svg>`; }
+function row(m,mine){ const r=calc(m), L=lbl(r), st=status(m);
+  return `<div class="mr" onclick="openCalc('${mine?"m":"s"}','${m.id}')"><div class="st"><i style="background:${st.c}"></i><span style="color:${st.c}">${st.t}</span>${st.s?`<small>· ${esc(st.s)}</small>`:""}</div>
+    <div class="l1"><span class="ic">${esc(m.saveIcao||"····")}</span><span class="rw">RW <b>${esc(m.saveRunway||"–")}</b></span>${rwySvg(m.saveRunway)}<span class="ap">${APPS[m.approachType]}${m.isCircling?" circling":""} ${CATS[m.planeCategory]}</span></div>
+    <div class="l2"><span>${L.a} (ft)<b>${r.alt}</b></span><span>${L.h} (ft)<b>${r.hgt}</b></span><span></span><span>${L.v} (m)<b>${r.vis}</b></span></div><span class="chev">›</span></div>`; }
+function vList(){
+  const q=Q.trim().toUpperCase(), match=m=>!q||(m.saveIcao||"").includes(q)||(m.saveRunway||"").toUpperCase().includes(q)||APPS[m.approachType].toUpperCase().includes(q);
+  const mine=DB.mine.filter(match).sort((a,b)=>(a.saveIcao||"").localeCompare(b.saveIcao||"")||(a.saveRunway||"").localeCompare(b.saveRunway||""));
+  const shared=SHARED.filter(m=>match(m)&&(FILTER==="all"||FILTER===m.kind)).sort((a,b)=>a.saveIcao.localeCompare(b.saveIcao)||a.saveRunway.localeCompare(b.saveRunway));
+  const showMine=FILTER==="all"||FILTER==="mine";
+  return `<div class="search"><div class="q"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" placeholder="Search ICAO, runway or approach" value="${esc(Q)}" oninput="Q=this.value;const p=this.selectionStart;render();const e=document.getElementById('q');e.focus();e.setSelectionRange(p,p)" autocapitalize="characters"></div><button class="addb" onclick="openCalc('new')" aria-label="New calculation">+</button></div>
+    <div class="seg">${[["all","All"],["mine","Mine"],["verified","Verified"],["community","Community"]].map(([k,l])=>`<button class="${FILTER===k?"on":""}" onclick="FILTER='${k}';render()">${l}</button>`).join("")}</div>
+    ${showMine?`<div class="gh">My calculations</div>${mine.length?`<div class="grp">${mine.map(m=>row(m,true)).join("")}</div>`:`<div class="grp"><div class="empty-state">${q?"No calculations match your search.":"No calculations yet. Tap + to calculate the minima for an approach from an AIP approach plate."}</div></div>`}`:""}
+    ${FILTER!=="mine"?`<div class="gh">Shared calculations</div>${shared.length?`<div class="grp">${shared.map(m=>row(m,false)).join("")}</div>`:`<div class="grp"><div class="empty-state">Nothing found.</div></div>`}
+    <div class="note">Shared calculations are examples in this version. Verified and community calculations come from the AeroPlus server once it's linked. * Verification is an extra check, no guarantee: you remain responsible yourself.</div>`:""}`;
+}
+function vFaq(){
+  return `<div class="gh">Frequently asked questions</div><div class="grp">${FAQ.map(f=>`<details class="faq"><summary>${esc(f.q)}</summary><div class="a">${f.a.map(x=>typeof x==="string"?esc(x):`<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.text)}</a>`).join("\n\n")}</div></details>`).join("")}</div>`;
+}
+function vSettings(){ const d=DB.defaults;
+  const tg=(k,t,s)=>`<div class="lstoggle"><div class="tt"><b>${t}</b>${s?`<span>${s}</span>`:""}</div><button class="sw ${d[k]?"on":""}" onclick="DB.defaults.${k}=!DB.defaults.${k};save();render()"></button></div>`;
+  return `<div class="gh">Calculation defaults</div><div class="grp">
+      ${tg("isSinglePilot","Single pilot")}${tg("isApCoupled","A/P coupled")}${tg("isCompliantNPA","Compliant NPA")}${tg("isFlyingCDFA","Flying CDFA")}${tg("isCircling","Circling")}
+      <div class="lstoggle"><div class="tt"><b>Aircraft category</b></div><select onchange="DB.defaults.planeCategory=+this.value;save()">${CATS.map((c,i)=>`<option value="${i}" ${d.planeCategory==i?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div class="lstoggle"><div class="tt"><b>Approach lights</b><span>When you don't know them, BALS is advised</span></div><select onchange="DB.defaults.lighting=+this.value;save()">${[1,2,3,4].map(i=>`<option value="${i}" ${d.lighting==i?"selected":""}>${LIGHTS[i]}</option>`).join("")}</select></div></div>
+    <div class="gh">Derived DA</div><div class="grp">
+      ${tg("useDDA","Use derived DA (DDA)","For CDFA on a non-precision approach: MDA plus an add-on, so a go-around never takes you below the MDA")}
+      <div class="lstoggle"><div class="tt"><b>DDA offset</b><span>feet added to the MDA</span></div><input type="number" inputmode="numeric" value="${d.ddaOffset}" onchange="DB.defaults.ddaOffset=Math.max(0,+this.value||0);save()"></div></div>
+    <div class="gh">Disclaimer</div><div class="grp">
+      <div class="ls" onclick="showDisclaimer()"><div class="tt"><b>Disclaimer</b></div><span class="chev">›</span></div>
+      <div class="lstoggle"><div class="tt"><b>Show at startup</b></div><button class="sw ${DB.showDisclaimer?"on":""}" onclick="DB.showDisclaimer=!DB.showDisclaimer;save();render()"></button></div></div>
+    <div class="gh">Support</div><div class="grp">
+      <div class="ls" onclick="go('faq')"><div class="tt"><b>FAQ</b><span>How the calculation works and what the terms mean</span></div><span class="chev">›</span></div>
+      <div class="ls" onclick="location.href='mailto:support@aeroplusaviation.com?subject=IFR%20Minima%20web%20app%20${encodeURIComponent(APP_VERSION)}'"><div class="tt"><b>Get support</b><span>support@aeroplusaviation.com</span></div><span class="chev">›</span></div></div>
+    <div class="gh">AeroPlus IFR Minima ${APP_VERSION}</div>
+    <div class="note">© ${new Date().getFullYear()} AeroPlus Aviation Software BV<br><a href="https://www.aeroplusaviation.com" target="_blank" rel="noopener">www.aeroplusaviation.com</a><br><br>Thanks to PPL/IR Europe<br><a href="https://www.pplir.org" target="_blank" rel="noopener">www.pplir.org</a></div>`;
+}
+
+/* ================= Calculation sheet ================= */
+let ED=null, EDSRC=null;
+function openCalc(src,id){
+  if(src==="new"){ const d=DB.defaults; ED={id:"m"+Date.now(),saveIcao:"",saveRunway:"",approachType:d.approachType,lighting:d.lighting,och:"",elevationAd:"",elevation:"",isSinglePilot:d.isSinglePilot,isApCoupled:d.isApCoupled,isCompliantNPA:d.isCompliantNPA,isFlyingCDFA:d.isFlyingCDFA,isCircling:d.isCircling,planeCategory:d.planeCategory}; EDSRC="new"; }
+  else if(src==="m"){ ED=JSON.parse(JSON.stringify(DB.mine.find(x=>x.id===id))); EDSRC="m"; }
+  else { ED=JSON.parse(JSON.stringify(SHARED.find(x=>x.id===id))); EDSRC="s"; }
+  drawSheet();
+}
+function drawSheet(){
+  const ro=EDSRC==="s", m=ED, prec=+m.approachType<2, dis=ro?"disabled":"";
+  const tg=(k,t,sub,off)=>`<div class="toggle ${off?"dis":""}"><span>${t}${sub?`<small>${sub}</small>`:""}</span><button class="sw ${m[k]?"on":""}" ${ro||off?"disabled":""} onclick="ED.${k}=!ED.${k};drawSheet()"></button></div>`;
+  const st=status(m);
+  document.getElementById("sheetMount").innerHTML=`<div class="sheet-bg" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><button class="sheet-x" aria-label="Close" onclick="closeSheet()">×</button>
+    <h3>${EDSRC==="new"?"New calculation":ro?"IFR minima":"Edit IFR minima"}</h3>
+    <div class="st" style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:${st.c};margin-bottom:10px"><i style="width:10px;height:10px;border-radius:50%;background:${st.c};display:inline-block"></i>${EDSRC==="new"?"Not saved yet":st.t}${st.s?`<span style="color:var(--muted);font-weight:600">· ${esc(st.s)}</span>`:""}</div>
+    <div class="gh" style="margin-top:6px">Selected runway</div>
+    <div class="card2" style="padding:12px 14px 2px"><div class="fgrid">
+      <div class="fld" style="position:relative"><label>Airport ICAO</label><input id="fIcao" maxlength="4" autocapitalize="characters" autocomplete="off" ${dis} value="${esc(m.saveIcao)}" oninput="icaoInput(this)" placeholder="e.g. EBLG"><div id="sugg"></div><div class="apname" id="apName"></div></div>
+      <div class="fld"><label>Runway</label><input id="fRwy" maxlength="4" autocapitalize="characters" ${dis} value="${esc(m.saveRunway)}" oninput="ED.saveRunway=this.value.toUpperCase().trim()" placeholder="e.g. 05R"></div></div></div>
+    <div class="gh">Approach parameters</div>
+    <div class="card2" style="padding:12px 14px 2px"><div class="fgrid">
+      <div class="fld"><label>Approach type</label><select ${dis} onchange="ED.approachType=+this.value;drawSheet()">${APPS.map((a,i)=>`<option value="${i}" ${+m.approachType===i?"selected":""}>${a}</option>`).join("")}</select></div>
+      <div class="fld"><label>Approach lights</label><select ${dis} onchange="ED.lighting=+this.value;upd()">${[1,2,3,4].map(i=>`<option value="${i}" ${+m.lighting===i?"selected":""}>${LIGHTS[i]}</option>`).join("")}</select></div>
+      <div class="fld"><label>OCH</label><div class="unit"><input type="number" inputmode="numeric" ${dis} value="${m.och}" oninput="ED.och=this.value;upd()" placeholder="from the plate"><em>ft</em></div></div>
+      <div class="fld"><label>Aircraft category</label><select ${dis} onchange="ED.planeCategory=+this.value;upd()">${CATS.map((c,i)=>`<option value="${i}" ${+m.planeCategory===i?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div class="fld"><label>Aerodrome elevation</label><div class="unit"><input id="fAd" type="number" inputmode="numeric" ${dis} value="${m.elevationAd}" oninput="ED.elevationAd=this.value;upd()"><em>ft</em></div></div>
+      <div class="fld"><label>Threshold elevation</label><div class="unit"><input type="number" inputmode="numeric" ${dis} value="${m.elevation}" oninput="ED.elevation=this.value;upd()"><em>ft</em></div></div></div></div>
+    <div class="card2">${tg("isSinglePilot","Single pilot")}${tg("isApCoupled","A/P coupled")}${tg("isCompliantNPA","Compliant NPA",prec?"Only for non-precision approaches":"",prec)}${tg("isFlyingCDFA","Flying CDFA",prec?"Always on for ILS and APV":"",prec)}${tg("isCircling","Circling")}</div>
+    <div class="gh">Results</div><div id="resBox"></div>
+    ${m.kind==="verified"?`<div class="card2"><div class="tline"><span>Type</span><b style="color:#1f9d57">Verified* calculation</b></div><div class="tline"><span>Verified last</span><b>${esc(m.verified)}</b></div></div>`:""}
+    ${m.kind==="community"?`<div class="card2"><div class="tline"><span>Type</span><b style="color:${st.c}">${st.t}</b></div><div class="tline"><span>Calculations by pilots</span><b>${m.n}</b></div><div class="tline"><span>Same result</span><b>${m.agree} of ${m.n}</b></div></div>`:""}
+    <div class="foot">* Verification is an extra check done by us to see if the calculation is done correctly. It is no guarantee that it is actually correct. You remain responsible yourself to double check!</div>
+    <div class="shr">${ro?`<button class="btn sec" onclick="copyToMine()">Copy to my calculations</button>`:`${EDSRC==="m"?`<button class="btn sec" style="color:var(--warn);border-color:#f0c4c0;background:#fdf1f0;flex:0 0 96px" onclick="delCalc()">Delete</button>`:""}<button class="btn" onclick="saveCalc()">Save</button>`}<button class="btn sec" style="flex:0 0 96px" onclick="shareCalc()">Share</button></div>
+  </div></div>`;
+  upd(); if(m.saveIcao) showApName(m.saveIcao);
+}
+function upd(){ const r=calc(ED), L=lbl(r), sub=r.decision?(+ED.approachType<2?"decision altitude":"CDFA, as DA"):"minimum descent";
+  document.getElementById("resBox").innerHTML=`<div class="res"><div><div class="k">${L.a} (ft)</div><div class="v">${r.alt}</div><div class="s">${sub}</div></div><div><div class="k">${L.h} (ft)</div><div class="v">${r.hgt}</div><div class="s">above ${r.usedElev===(+ED.elevationAd||0)&&+ED.elevationAd!==+ED.elevation?"aerodrome":"threshold"}</div></div><div><div class="k">${L.v} (m)</div><div class="v">${r.vis}</div><div class="s">${r.cmv?"converted met. visibility":"runway visual range"}</div></div></div>
+    ${r.dda!=null?`<div class="res dda"><div><span class="k">Derived DA (DDA)</span><span class="v">${r.dda} ft</span></div></div>`:""}`; }
+let sT;
+async function icaoInput(el){ const v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,""); el.value=v; ED.saveIcao=v; clearTimeout(sT);
+  sT=setTimeout(async()=>{ const S=await stations(), box=document.getElementById("sugg"); if(!box) return;
+    if(v.length<2){ box.innerHTML=""; showApName(v); return; }
+    const out=[]; for(const id in S){ if(id.startsWith(v)) out.push(S[id]); if(out.length>=6) break; }
+    if(v.length===4&&S[v]){ box.innerHTML=""; pickAp(v); return; }
+    box.innerHTML=out.length?`<div class="sugg">${out.map(s=>`<div onclick="pickAp('${s.id}')"><b>${s.id}</b>${esc(s.name)}</div>`).join("")}</div>`:""; showApName(v); },150); }
+async function pickAp(id){ const S=await stations(), s=S[id]; ED.saveIcao=id; const f=document.getElementById("fIcao"); if(f) f.value=id; document.getElementById("sugg").innerHTML="";
+  if(s&&(ED.elevationAd===""||ED.elevationAd==null)){ ED.elevationAd=s.elev; const a=document.getElementById("fAd"); if(a) a.value=s.elev; upd(); }
+  showApName(id); document.getElementById("fRwy").focus(); }
+async function showApName(id){ const S=await stations(), s=S[id], el=document.getElementById("apName"); if(el) el.textContent=s?`${s.name} · elevation ${s.elev} ft`:""; }
+function valid(){ if(!/^[A-Z0-9]{3,4}$/.test(ED.saveIcao||"")) return "Enter the airport ICAO code."; if(!ED.saveRunway) return "Enter the runway.";
+  if(ED.och===""||isNaN(+ED.och)) return "Enter the OCH from the approach plate."; if(ED.elevation===""||ED.elevationAd==="") return "Enter the aerodrome and threshold elevation."; return ""; }
+function saveCalc(){ const e=valid(); if(e){ toast(e); return; } ED.updated=Date.now(); delete ED.kind;
+  const i=DB.mine.findIndex(x=>x.id===ED.id); if(i>=0) DB.mine[i]=ED; else DB.mine.push(ED); save(); closeSheet(); FILTER=FILTER==="verified"||FILTER==="community"?"all":FILTER; render(); toast("Saved"); }
+function delCalc(){ DB.mine=DB.mine.filter(x=>x.id!==ED.id); save(); closeSheet(); render(); toast("Deleted"); }
+function copyToMine(){ const c=JSON.parse(JSON.stringify(ED)); c.id="m"+Date.now(); delete c.kind; delete c.verified; delete c.n; delete c.agree; ED=c; EDSRC="m"; c.updated=Date.now(); DB.mine.push(c); save(); render(); drawSheet(); toast("Copied to my calculations"); }
+function shareText(){ const r=calc(ED), L=lbl(r);
+  return `IFR minima ${ED.saveIcao} RWY ${ED.saveRunway} – ${APPS[ED.approachType]}${ED.isCircling?" circling":""} ${CATS[ED.planeCategory]}\n${L.a} ${r.alt} ft · ${L.h} ${r.hgt} ft · ${L.v} ${r.vis} m${r.dda!=null?` · DDA ${r.dda} ft`:""}\nOCH ${ED.och} ft, AD elev ${ED.elevationAd} ft, THR elev ${ED.elevation} ft, ${LIGHTS[ED.lighting]}, ${ED.isSinglePilot?"single pilot":"multi pilot"}${ED.isApCoupled?", A/P coupled":""}${+ED.approachType>=2?(ED.isFlyingCDFA?", CDFA":", no CDFA")+(ED.isCompliantNPA?", compliant NPA":""):""}\nCalculated with AeroPlus IFR Minima (EU-OPS 1.430). Advisory only – check it yourself.`; }
+async function shareCalc(){ const e=valid(); if(e&&EDSRC!=="s"){ toast(e); return; } const t=shareText();
+  try{ if(navigator.share){ await navigator.share({title:"IFR minima "+ED.saveIcao+" "+ED.saveRunway,text:t}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(t); toast("Copied to the clipboard"); }catch(x){ toast("Sharing is not available here"); } }
+function closeSheet(){ document.getElementById("sheetMount").innerHTML=""; }
+function showDisclaimer(first){
+  document.getElementById("sheetMount").innerHTML=`<div class="sheet-bg"><div class="sheet"><div class="grab"></div>${first?"":`<button class="sheet-x" onclick="closeSheet()">×</button>`}<h3>Disclaimer</h3>
+    <div style="font-size:14.5px;line-height:1.6;white-space:pre-line;margin:8px 0 14px">This app has been developed with great care. However, you as pilot in command are fully responsible for your calculations for DA/MDA and RVR for an instrument approach.
+
+This app is in no way a replacement for the Appendix 1 (New) to EU-OPS 1.430 and is solely a tool that could give you more insight in the information provided in the Appendix 1. It is the responsibility of the pilot in command to comply with the current regulations in force for DA/MDA and RVR published by the official authorities. Operators need approval from the authorities to use calculated minima.
+
+This IFR Minima calculator is limited to CAT I operations and within the designated vertical profile, runway offset and other constraints as specified in the EU-OPS document that is the basis for this calculation.
+
+This application is provided without any express or implied warranty. In no event will the authors of this application be liable for any loss or damage whatsoever arising from the use of this application.</div>
+    <button class="btn" onclick="DB.agreed=true;save();closeSheet()">${first?"I agree":"Close"}</button></div></div>`; }
+let toastT; function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),2200); }
+
+/* ---------------- Updates + offline (same as the other AeroPlus apps) ---------------- */
+(function(){ const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(ua.includes("Mac")&&navigator.maxTouchPoints>1); if(ios) document.documentElement.style.setProperty("--edge","40px"); })();
+function showUpdateBar(worker){ if(document.getElementById("updBar")) return; const b=document.createElement("div"); b.id="updBar";
+  b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--blue);color:#fff;border-radius:50px;padding:10px 12px 10px 20px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(39,49,191,.4);z-index:900;white-space:nowrap";
+  b.innerHTML='New version available <button style="background:#fff;color:var(--blue);border:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer">Update now</button>';
+  b.querySelector("button").onclick=()=>{ b.querySelector("button").textContent="Updating…"; worker.postMessage({type:"SKIP_WAITING"}); setTimeout(()=>location.reload(),1500); };
+  document.body.appendChild(b); }
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
+  let reloading=false; navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!reloading){ reloading=true; location.reload(); } });
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").then(reg=>{
+    if(reg.waiting&&navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+    reg.addEventListener("updatefound",()=>{ const nw=reg.installing; if(!nw) return; nw.addEventListener("statechange",()=>{ if(nw.state==="installed"&&navigator.serviceWorker.controller) showUpdateBar(nw); }); });
+    document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
+    setInterval(()=>reg.update().catch(()=>{}),30*60*1000);
+  }).catch(()=>{}); });
+}
+render();
+if(!DB.agreed||DB.showDisclaimer) showDisclaimer(!DB.agreed);
+</script>
+</body>
+</html>
